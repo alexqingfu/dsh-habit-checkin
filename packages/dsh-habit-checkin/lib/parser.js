@@ -35,6 +35,86 @@ function stripInlineMd(text) {
     .trim()
 }
 
+/** 清理阶段标题里的内部编号（如 "第一季度 P01—P13 ｜ 判断和验证" -> "第一季度 · 判断和验证"）。 */
+export function humanizePhaseName(raw) {
+  return String(raw || '')
+    .replace(/\s*[PWD]\d{1,3}\s*[—–\-~至]+\s*[PWD]?\d{1,3}\s*/gi, ' ')
+    .replace(/\s*[｜|]\s*/g, ' · ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** 将文本中面向文档内部的周/天编号引用（如 "结算 P01 到期项"）转成自然中文（"结算第 1 周到期项"）。 */
+export function humanizeInlineCodeRefs(text, kind = 'weekly') {
+  return String(text || '')
+    .replace(/\s*(?<![A-Za-z0-9_-])([PWD])0*(\d{1,3})(?![A-Za-z0-9_-])\s*/g, (_, prefix, num) => {
+      const isDay = prefix.toUpperCase() === 'D' || kind === 'daily'
+      return isDay ? `第 ${num} 天` : `第 ${num} 周`
+    })
+    .trim()
+}
+
+/** 将行动文案中的内部章节引用（如 "独立完成第 1.3 节选题，做基线测评"）替换为可读人话。 */
+export function humanizeUnitAction(action, promptCard, kind = 'weekly') {
+  const raw = String(action || '').trim()
+  if (!raw) return ''
+  if (/第\s*\d+(?:\.\d+)*\s*节/.test(raw) && promptCard) {
+    const firstLine = String(promptCard)
+      .split('\n')[0]
+      .replace(/^[PWD]\d{1,3}\s*[｜|:：\s—-]+/i, '')
+      .trim()
+    if (firstLine) {
+      return humanizeInlineCodeRefs(`独立完成基线题：${firstLine}`, kind)
+    }
+  }
+  return humanizeInlineCodeRefs(raw, kind)
+    .replace(/按第\s*\d+(?:\.\d+)*\s*节/g, '按本计划')
+    .replace(/第\s*\d+(?:\.\d+)*\s*节(?:的)?/g, '配套')
+    .trim()
+}
+
+/** 清理验收标准里的内部编码引用（如 "结算 P01 到期项" -> "结算第 1 周到期项"）。 */
+export function humanizeUnitAcceptance(acceptance, kind = 'weekly') {
+  return humanizeInlineCodeRefs(String(acceptance || '').trim(), kind)
+}
+
+/** 清理题目卡首行的内部编号前缀（如 "P01｜这个月..." -> "这个月..."）。 */
+export function humanizePromptCard(card) {
+  const text = String(card || '').trim()
+  if (!text) return ''
+  const lines = text.split('\n')
+  lines[0] = lines[0].replace(/^[PWD]\d{1,3}\s*[｜|:：\s—-]+/i, '').trim()
+  return lines.join('\n')
+}
+
+/** 清理已存储计划中的面向用户文案（保留 unit.code 作内部键），兼容升级前已导入的旧计划。 */
+export function humanizePlanForDisplay(plan) {
+  if (!plan || typeof plan !== 'object') return plan
+  const kind = plan.kind || 'weekly'
+  const phases = Array.isArray(plan.phases)
+    ? plan.phases.map((ph) => ({ ...ph, name: humanizePhaseName(ph.name) }))
+    : []
+  const units = Array.isArray(plan.units)
+    ? plan.units.map((u, idx) => {
+        const num = Number(u.index) || idx + 1
+        const promptCard = humanizePromptCard(u.promptCard)
+        const action = humanizeUnitAction(u.action, promptCard, kind)
+        const acceptance = humanizeUnitAcceptance(u.acceptance, kind)
+        const phase = humanizePhaseName(u.phase)
+        const label = kind === 'daily' ? `第 ${num} 天` : `第 ${num} 周`
+        return {
+          ...u,
+          phase,
+          promptCard,
+          action,
+          acceptance,
+          title: `${label} · ${action.slice(0, 28)}`,
+        }
+      })
+    : []
+  return { ...plan, phases, units }
+}
+
 /** 拆解 Markdown 表格行，忽略分隔行。 */
 function parseTableRow(line) {
   const trimmed = line.trim()
@@ -332,7 +412,7 @@ export function extractUnitPrompts(text) {
       if (codeMatch) {
         const code = codeMatch[1].toUpperCase()
         prompts[code] = prompts[code] || {}
-        prompts[code].promptCard = block.map((b) => stripInlineMd(b)).filter(Boolean).join('\n')
+        prompts[code].promptCard = humanizePromptCard(block.map((b) => stripInlineMd(b)).filter(Boolean).join('\n'))
       }
       continue
     }
@@ -433,15 +513,16 @@ export function parseMarkdownPlan(rawText, options = {}) {
         }
         continue
       }
-      if (!phaseMap.has(currentPhase)) {
-        phaseMap.set(currentPhase, { name: currentPhase, dateRange: currentPhaseDateRange })
+      const cleanPhase = humanizePhaseName(currentPhase)
+      if (!phaseMap.has(cleanPhase)) {
+        phaseMap.set(cleanPhase, { name: cleanPhase, dateRange: currentPhaseDateRange })
       }
       const unit = {
         index: weeklyUnits.length + 1,
         code: weekCode,
-        phase: currentPhase,
+        phase: cleanPhase,
         phaseDateRange: currentPhaseDateRange,
-        title: `${weekCode} · ${cells[1].slice(0, 28)}`,
+        title: `第 ${weeklyUnits.length + 1} 周 · ${cells[1].slice(0, 28)}`,
         action: cells[1],
         acceptance: cells[2] || '',
         targetMinutes: modes.standard.weeklyMinutes,
@@ -484,10 +565,20 @@ export function parseMarkdownPlan(rawText, options = {}) {
       modes,
       templates,
       phases: Array.from(phaseMap.values()),
-      units: weeklyUnits.map((u) => ({
-        ...u,
-        ...(unitPrompts[u.code] || {}),
-      })),
+      units: weeklyUnits.map((u) => {
+        const promptInfo = unitPrompts[u.code] || {}
+        const promptCard = humanizePromptCard(promptInfo.promptCard)
+        const action = humanizeUnitAction(u.action, promptCard, 'weekly')
+        const acceptance = humanizeUnitAcceptance(u.acceptance, 'weekly')
+        return {
+          ...u,
+          ...promptInfo,
+          promptCard,
+          action,
+          acceptance,
+          title: `第 ${u.index} 周 · ${action.slice(0, 28)}`,
+        }
+      }),
       dailyHabits: [],
     }
   }

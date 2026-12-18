@@ -2,7 +2,15 @@
  * 打卡日程与可视化统计引擎（纯函数、无外部依赖、严格按日历日计算无时区偏移）。
  */
 
-import { defaultModes, defaultWeeklyRhythm, localDateIso } from './parser.js'
+import {
+  defaultModes,
+  defaultWeeklyRhythm,
+  humanizePhaseName,
+  humanizePromptCard,
+  humanizeUnitAcceptance,
+  humanizeUnitAction,
+  localDateIso,
+} from './parser.js'
 
 const WEEKDAY_ZH = { 1: '周一', 2: '周二', 3: '周三', 4: '周四', 5: '周五', 6: '周六', 7: '周日' }
 const WEEKDAY_EN = { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun' }
@@ -44,6 +52,36 @@ export function weekMonday(iso) {
   return addDays(iso, -(getWeekday(iso) - 1))
 }
 
+/** 将内部编码（P01/W01/D01）转成面向用户的中文/英文期数名（如 "第 1 周" / "Week 1"）。 */
+export function formatUnitDisplay(unit, kind) {
+  if (!unit) return { label: '', labelEn: '' }
+  const num = Number(unit.index) || Number(String(unit.code || '').replace(/^\D+/, '')) || 1
+  if (kind === 'daily') {
+    return { label: `第 ${num} 天`, labelEn: `Day ${num}` }
+  }
+  return { label: `第 ${num} 周`, labelEn: `Week ${num}` }
+}
+
+/** 面向界面展示前清洗单个周期单元（保留内部 code 不变）。 */
+function decorateUnitForDisplay(unit, kind) {
+  if (!unit) return null
+  const display = formatUnitDisplay(unit, kind)
+  const promptCard = humanizePromptCard(unit.promptCard)
+  const action = humanizeUnitAction(unit.action, promptCard, kind)
+  const acceptance = humanizeUnitAcceptance(unit.acceptance, kind)
+  const phase = humanizePhaseName(unit.phase) || '核心阶段'
+  return {
+    ...unit,
+    phase,
+    promptCard,
+    action,
+    acceptance,
+    title: `${display.label} · ${action.slice(0, 28)}`,
+    displayLabel: display.label,
+    displayLabelEn: display.labelEn,
+  }
+}
+
 /** 从计划自带模板中挑选最贴合今天星期与本周主题的一份模板；若无模板则动态拼出一份可填骨架。 */
 function pickTemplateForDay(plan, unit, weekday, mode, targetDate) {
   const templates = Array.isArray(plan.templates) ? plan.templates : []
@@ -75,7 +113,8 @@ function pickTemplateForDay(plan, unit, weekday, mode, targetDate) {
   }
 
   // 通用计划没有附带模板时，自动生成一份拿来就能填的 Markdown 草稿骨架
-  const header = unit ? `# ${unit.code} · ${targetDate} 今日产出` : `# ${plan.title} · ${targetDate} 今日打卡`
+  const display = formatUnitDisplay(unit, plan.kind)
+  const header = unit ? `# ${display.label} · ${targetDate} 今日产出` : `# ${plan.title} · ${targetDate} 今日打卡`
   if (mode === 'trip') {
     return {
       id: 'auto-trip',
@@ -140,52 +179,81 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
   } else if (plan.kind === 'habit') {
     todayOutput = `完成今日 ${tasks.length} 项习惯动作并留下一句复盘`
     steps = tasks.map((t, idx) => ({
+      id: t.id,
       step: idx + 1,
       minutes: Number(t.targetMinutes) || 15,
       title: t.title,
-      howTo: t.detail || `专心完成「${t.title}」，完成后勾选上方清单并在下方记一句收获。`,
+      howTo: t.detail || `专心完成「${t.title}」，完成后勾选并在下方记一句收获。`,
     }))
   } else if (plan.kind === 'daily') {
     todayOutput = unit?.acceptance || unit?.action || '完成当日核心动作'
-    const p1 = Math.max(5, Math.round(total * 0.25))
-    const p2 = Math.max(10, Math.round(total * 0.55))
-    const p3 = Math.max(5, total - p1 - p2)
-    steps = [
-      {
-        step: 1,
-        minutes: p1,
-        title: '先套用下方模板，写清今天要解决的问题',
-        howTo: `点「一键填入模板」把骨架放进下方写作框，先用自己的话写出今天要搞定的焦点：${unit?.action || plan.title}。`,
-      },
-      {
-        step: 2,
-        minutes: p2,
-        title: '动手完成主体动作并保留过程证据',
-        howTo: Array.isArray(unit?.tasks) && unit.tasks.length > 0
-          ? `按顺序逐项完成：${unit.tasks.join(' → ')}。`
-          : `围绕「${unit?.action || ''}」动手做一遍，把关键数据、结论或卡点直接记在写作框里。`,
-      },
-      {
-        step: 3,
-        minutes: p3,
-        title: '对照验收标准自检并打卡收口',
-        howTo: unit?.acceptance
-          ? `逐条核对「${unit.acceptance}」，有把握后点「AI 点评我的产出」或直接完成打卡。`
-          : '写下今天最大的一个收获与明天的第一步，点击保存打卡。',
-      },
-    ]
+    if (Array.isArray(unit?.tasks) && unit.tasks.length > 0 && tasks.length > 0) {
+      steps = tasks.map((t, idx) => ({
+        id: t.id,
+        step: idx + 1,
+        minutes: Number(t.targetMinutes) || Math.max(5, Math.round(total / tasks.length)),
+        title: t.title,
+        howTo: t.detail || `完成后勾选，顺手在下方记一句关键结果或卡点。`,
+      }))
+    } else {
+      const p1 = Math.max(5, Math.round(total * 0.25))
+      const p2 = Math.max(10, Math.round(total * 0.55))
+      const p3 = Math.max(5, total - p1 - p2)
+      steps = [
+        {
+          step: 1,
+          minutes: p1,
+          title: '先套用下方模板，写清今天要解决的问题',
+          howTo: `点「一键填入写作模板」把骨架放进下方答题框，先用自己的话写出今天要搞定的焦点：${unit?.action || plan.title}。`,
+        },
+        {
+          step: 2,
+          minutes: p2,
+          title: '动手完成主体动作并保留过程证据',
+          howTo: `围绕「${unit?.action || ''}」动手做一遍，把关键数据、结论或卡点直接记在下方答题框里。`,
+        },
+        {
+          step: 3,
+          minutes: p3,
+          title: '对照验收标准自检并打卡收口',
+          howTo: unit?.acceptance
+            ? `逐条核对「${unit.acceptance}」，有把握后点「AI 点评我的产出」或直接完成打卡。`
+            : '写下今天最大的一个收获与明天的第一步，点击保存打卡。',
+        },
+      ]
+    }
   } else {
     // weekly 计划（如 52 周计划）：结合当天星期几的节奏 + 本周行动 + 验收标准，拆成 3 步具体动作
     const rhythmTask = dayRhythm?.task || '按节奏推进本周核心任务'
     const rhythmSupport = dayRhythm?.support || ''
+    const display = formatUnitDisplay(unit, plan.kind)
     todayOutput = unit
-      ? `${unit.code}（${WEEKDAY_ZH[weekday]}）：${rhythmTask}`
+      ? `${display.label} · ${rhythmTask}`
       : rhythmTask
 
     if (mode === 'trip') {
       steps = [
-        { step: 1, minutes: 10, title: '抓一条今天真实遇到的一手观察', howTo: `结合 ${unit?.code || '本周'}（${unit?.action || ''}），挑一件今天在客户/同事沟通中听到的具体事实。` },
+        { step: 1, minutes: 10, title: '抓一条今天真实遇到的一手观察', howTo: `结合本周重点（${unit?.action || ''}），挑一件今天在客户/同事沟通中听到的具体事实。` },
         { step: 2, minutes: 10, title: '用 3 句话填进下方写作框', howTo: '写清：发生了什么、它有没有改变你的原判断、还缺什么证据。写完直接保存打卡。' },
+      ]
+    } else if (mode === 'busy') {
+      const m1 = Math.max(15, Math.round(total * 0.65))
+      const m2 = Math.max(10, total - m1)
+      steps = [
+        {
+          step: 1,
+          minutes: m1,
+          title: `忙碌周精简：${rhythmTask}`,
+          howTo: `围绕本周重点「${unit?.action || ''}」，只抓最关键的 1 个判断或 1 个数字，不铺开泛读。`,
+        },
+        {
+          step: 2,
+          minutes: m2,
+          title: '保留本周最小交付并打卡收口',
+          howTo: unit?.acceptance
+            ? `在下方答题框留下最小版记录（对照验收：${unit.acceptance}），写完直接保存打卡。`
+            : '在下方答题框写下 3 行核心结论与一个反例，写完直接保存打卡。',
+        },
       ]
     } else if (effectiveWeekday === 1) {
       const m1 = Math.max(10, Math.round(total * 0.65))
@@ -196,8 +264,8 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
           minutes: m1,
           title: '先不查资料，独立写下本周判断初稿',
           howTo: unit?.promptCard
-            ? '直接看上方「本期具体题目卡」，点「一键填入模板」后用 300—500 字写出你的选择、放弃项和判断理由（未知项标“不知道”）。'
-            : `针对「${unit?.action || ''}」，先点「一键填入模板」，不翻旧资料直接写出你的初步结论和 2 条理由。`,
+            ? '直接看上方题目，在下方答题框用 300—500 字写出你的选择、放弃项和判断理由（不确定的地方直接标“不知道”）。'
+            : `针对「${unit?.action || ''}」，先点「一键填入写作模板」，不翻旧资料直接写出你的初步结论和 2 条理由。`,
         },
         {
           step: 2,
@@ -213,7 +281,7 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
         {
           step: 1,
           minutes: m1,
-          title: `带着 ${unit?.code || '本周'} 问题做定向阅读或查证`,
+          title: '带着本周问题做定向阅读或查证',
           howTo: `聚焦「${unit?.action || ''}」，只找 1 份最相关的资料或问 1 位相关同事；不要泛泛刷资料。${rhythmSupport ? `（提示：${rhythmSupport}）` : ''}`,
         },
         {
@@ -264,7 +332,7 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
         {
           step: 1,
           minutes: m1,
-          title: `整理 ${unit?.code || '本周'} 最终短稿或交付物`,
+          title: '整理本周最终短稿或交付物',
           howTo: `把周一到周五零散记下的判断、数字和证据合并成一页清晰结论，逐项对照验收：${unit?.acceptance || '本周产出'}。`,
         },
         {
@@ -277,15 +345,32 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
     }
   }
 
+  const numberedSteps = steps.map((s, idx) => ({
+    ...s,
+    id: s.id || `${unit?.code || 'day'}-step-${idx + 1}`,
+  }))
+  const normalizedAiGuide = aiGuide
+    ? {
+        ...aiGuide,
+        steps: Array.isArray(aiGuide.steps)
+          ? aiGuide.steps.map((s, idx) => ({
+              ...s,
+              step: Number(s.step) || idx + 1,
+              id: s.id || `${unit?.code || 'day'}-ai-step-${idx + 1}`,
+            }))
+          : [],
+      }
+    : null
+
   return {
     todayOutput,
     promptCard: unit?.promptCard || '',
     dayBreakdown: unit?.dayBreakdown || '',
-    steps,
+    steps: numberedSteps,
     matchedTemplate,
     allTemplates: Array.isArray(plan.templates) ? plan.templates : [],
     selfChecks,
-    aiGuide,
+    aiGuide: normalizedAiGuide,
     aiReview,
   }
 }
@@ -352,7 +437,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       scheduleState = 'completed'
       unitIndex = Math.max(0, units.length - 1)
     }
-    const unit = units[unitIndex] || null
+    const unit = decorateUnitForDisplay(units[unitIndex] || null, plan.kind)
     const baseMinutes = Number(unit?.targetMinutes) || 30
     const tasks = []
     if (mode === 'pause') {
@@ -382,6 +467,12 @@ export function resolveDayPlan(plan, record, targetDateInput) {
     }
     const targetMinutes = tasks.reduce((s, t) => s + (Number(t.targetMinutes) || 0), 0)
     const playbook = buildPlaybook({ plan, record, unit, weekday, mode, modeInfo, dayRhythm: null, targetMinutes, targetDate, tasks })
+    const syncedTasks = (playbook.aiGuide?.steps?.length ? playbook.aiGuide.steps : playbook.steps).map((s, idx) => ({
+      id: s.id || `${unit?.code || 'day'}-step-${idx + 1}`,
+      title: s.title,
+      detail: s.howTo || '',
+      targetMinutes: Number(s.minutes) || 0,
+    }))
     return {
       date: targetDate,
       todayIso,
@@ -396,7 +487,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       dayNumber: diffDays >= 0 ? diffDays + 1 : 1,
       unit,
       unitCompleted: unit ? completedUnits.has(unit.code) : false,
-      tasks,
+      tasks: syncedTasks,
       targetMinutes,
       playbook,
       checkin,
@@ -413,65 +504,10 @@ export function resolveDayPlan(plan, record, targetDateInput) {
     scheduleState = 'completed'
     unitIndex = Math.max(0, units.length - 1)
   }
-  const unit = units[unitIndex] || null
+  const unit = decorateUnitForDisplay(units[unitIndex] || null, plan.kind)
   const rhythmMap = plan.weeklyRhythm && typeof plan.weeklyRhythm === 'object' ? plan.weeklyRhythm : defaultWeeklyRhythm()
-  const dayRhythm = rhythmMap[weekday] || rhythmMap[String(weekday)] || defaultWeeklyRhythm()[weekday]
-
-  const tasks = []
-  if (mode === 'pause') {
-    tasks.push({
-      id: 'pause-note',
-      title: '本周暂停休整',
-      detail: modeInfo.summary || '恢复时先回顾最近一次有效结论',
-      targetMinutes: 0,
-    })
-  } else if (mode === 'trip') {
-    tasks.push({
-      id: `${unit?.code || 'W'}-trip-1`,
-      title: `出差轻量推进：${unit ? unit.action : '本周主题'}`,
-      detail: modeInfo.summary || '记录 1 条真实一线观察或进展',
-      targetMinutes: Number(modeInfo.dailyMinutes) || 20,
-    })
-  } else if (mode === 'busy') {
-    tasks.push({
-      id: `${unit?.code || 'W'}-busy-1`,
-      title: `忙碌周精简动作（${WEEKDAY_ZH[weekday]}）：${dayRhythm.task}`,
-      detail: unit ? `结合 ${unit.code}：${unit.action}` : '',
-      targetMinutes: Number(modeInfo.dailyMinutes) || 30,
-    })
-    if (unit?.acceptance) {
-      tasks.push({
-        id: `${unit.code}-busy-2`,
-        title: '保留本周最小交付',
-        detail: modeInfo.summary || unit.acceptance,
-        targetMinutes: 10,
-      })
-    }
-  } else {
-    // standard 模式：严格按照第 3.1 节当天节奏 + 当周 Pxx 行动
-    tasks.push({
-      id: `${unit?.code || 'W'}-rhythm`,
-      title: dayRhythm.task,
-      detail: dayRhythm.support ? `要点：${dayRhythm.support}` : '',
-      targetMinutes: Number(dayRhythm.minutes) || 45,
-    })
-    if (unit) {
-      tasks.push({
-        id: `${unit.code}-weekly-focus`,
-        title: `推进 ${unit.code} 本周行动`,
-        detail: unit.action,
-        targetMinutes: 0,
-      })
-      if (unit.acceptance && (weekday === 5 || weekday === 7)) {
-        tasks.push({
-          id: `${unit.code}-acceptance`,
-          title: `对照 ${unit.code} 验收标准自检`,
-          detail: unit.acceptance,
-          targetMinutes: 0,
-        })
-      }
-    }
-  }
+  const rhythmWeekday = scheduleState === 'upcoming' ? 1 : weekday
+  const dayRhythm = rhythmMap[rhythmWeekday] || rhythmMap[String(rhythmWeekday)] || defaultWeeklyRhythm()[rhythmWeekday]
 
   const targetMinutes = mode === 'pause'
     ? 0
@@ -479,7 +515,13 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       ? (Number(dayRhythm.minutes) || 45)
       : (Number(modeInfo.dailyMinutes) || 30)
 
-  const playbook = buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeInfo, dayRhythm, targetMinutes, targetDate, tasks })
+  const playbook = buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeInfo, dayRhythm, targetMinutes, targetDate, tasks: [] })
+  const tasks = (playbook.aiGuide?.steps?.length ? playbook.aiGuide.steps : playbook.steps).map((s, idx) => ({
+    id: s.id || `${unit?.code || 'W'}-step-${idx + 1}`,
+    title: s.title,
+    detail: s.howTo || '',
+    targetMinutes: Number(s.minutes) || 0,
+  }))
   return {
     date: targetDate,
     todayIso,
@@ -590,6 +632,9 @@ export function computeStats(plan, record, todayIsoInput) {
   const modes = plan.modes && typeof plan.modes === 'object' ? plan.modes : defaultModes()
   const thisWeekTargetMinutes = Number((modes[mode] || modes.standard)?.weeklyMinutes) || 300
 
+  const units = Array.isArray(plan.units) ? plan.units : []
+  const unitByCode = new Map(units.map((u) => [u.code, decorateUnitForDisplay(u, plan.kind)]))
+
   // 16 周热力图（16 列 × 7 行，以今天所在周的周日结尾）
   const endSunday = addDays(mon, 6)
   const heatStart = addDays(endSunday, -(16 * 7 - 1))
@@ -598,6 +643,8 @@ export function computeStats(plan, record, todayIsoInput) {
     const d = addDays(heatStart, i)
     const c = checkins[d] || null
     const dayInfo = resolveDayPlan(plan, record, d)
+    const heatCode = c?.unitCode || (dayInfo.scheduleState === 'active' ? (dayInfo.unit?.code || '') : '')
+    const heatUnit = heatCode ? unitByCode.get(heatCode) : null
     heatmap.push({
       date: d,
       weekday: getWeekday(d),
@@ -605,7 +652,9 @@ export function computeStats(plan, record, todayIsoInput) {
       level: computeHeatLevel(c, dayInfo.targetMinutes || 30),
       status: c?.status || 'none',
       minutes: c?.status === 'rest' ? 0 : (Number(c?.minutes) || 0),
-      unitCode: c?.unitCode || (dayInfo.scheduleState === 'active' ? (dayInfo.unit?.code || '') : ''),
+      unitCode: heatCode,
+      unitLabel: heatUnit?.displayLabel || '',
+      unitLabelEn: heatUnit?.displayLabelEn || '',
       note: c?.note || '',
       isFuture: daysBetween(todayIso, d) > 0,
       isToday: d === todayIso,
@@ -629,9 +678,9 @@ export function computeStats(plan, record, todayIsoInput) {
   }
 
   // 全周期路线图统计
-  const units = Array.isArray(plan.units) ? plan.units : []
   const todayDiff = daysBetween(startDate, todayIso)
   const unitSummaries = units.map((u, idx) => {
+    const clean = unitByCode.get(u.code) || decorateUnitForDisplay(u, plan.kind)
     const dateStart = plan.kind === 'weekly' ? addDays(startDate, idx * 7) : addDays(startDate, idx)
     const dateEnd = plan.kind === 'weekly' ? addDays(dateStart, 6) : dateStart
     let checkinDays = 0
@@ -669,13 +718,15 @@ export function computeStats(plan, record, todayIsoInput) {
             : 'upcoming'
 
     return {
-      index: u.index || idx + 1,
-      code: u.code,
-      phase: u.phase || '核心阶段',
-      phaseDateRange: u.phaseDateRange || '',
-      title: u.title || u.code,
-      action: u.action || '',
-      acceptance: u.acceptance || '',
+      index: clean.index || idx + 1,
+      code: clean.code,
+      displayLabel: clean.displayLabel,
+      displayLabelEn: clean.displayLabelEn,
+      phase: clean.phase || '核心阶段',
+      phaseDateRange: clean.phaseDateRange || '',
+      title: clean.title || clean.displayLabel,
+      action: clean.action || '',
+      acceptance: clean.acceptance || '',
       dateStart,
       dateEnd,
       checkinDays,
@@ -697,10 +748,16 @@ export function computeStats(plan, record, todayIsoInput) {
     .slice()
     .reverse()
     .slice(0, 20)
-    .map((d) => ({
-      date: d,
-      ...checkins[d],
-    }))
+    .map((d) => {
+      const entry = checkins[d] || {}
+      const matchedUnit = entry.unitCode ? unitByCode.get(entry.unitCode) : null
+      return {
+        date: d,
+        ...entry,
+        unitLabel: matchedUnit?.displayLabel || '',
+        unitLabelEn: matchedUnit?.displayLabelEn || '',
+      }
+    })
 
   return {
     todayIso,

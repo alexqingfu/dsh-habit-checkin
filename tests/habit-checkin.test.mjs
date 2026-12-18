@@ -148,7 +148,14 @@ test('若本机存在 Alex 52 周计划原稿，能零遗漏解析全部 P01-P52
   assert.equal(parsed.modes.busy.weeklyMinutes, 180)
   assert.equal(parsed.modes.trip.weeklyMinutes, 90)
   assert.ok(parsed.templates.length >= 6)
-  assert.ok(parsed.units[0].promptCard && parsed.units[0].promptCard.includes('P01'))
+  // 面向用户的文案不应泄露内部编码（P01 / P01—P13 / 第 1.3 节），内部 code 仅作隐藏键
+  assert.ok(parsed.units[0].promptCard && parsed.units[0].promptCard.includes('这个月，下一天工作时间最值得用在哪里'))
+  assert.ok(!parsed.units[0].promptCard.startsWith('P01'))
+  assert.ok(!parsed.units[0].action.includes('1.3'))
+  assert.ok(parsed.units[0].action.includes('这个月，下一天工作时间最值得用在哪里'))
+  assert.ok(!parsed.phases[0].name.includes('P01'))
+  assert.ok(!parsed.units[2].acceptance.includes('P01'))
+  assert.ok(parsed.units[2].acceptance.includes('第 1 周'))
 })
 
 test('支持多种不同格式的提升计划（每日表格、Day 标题、每日习惯清单、自定义新建）', () => {
@@ -196,9 +203,14 @@ test('日程计算与统计引擎：多模式任务生成、连击、16 周热�
 
   const mon = resolveDayPlan(plan, record, '2027-01-11')
   assert.equal(mon.unit.code, 'P01')
+  assert.equal(mon.unit.displayLabel, '第 1 周')
+  assert.equal(mon.unit.displayLabelEn, 'Week 1')
   assert.equal(mon.weekday, 1)
   assert.equal(mon.targetMinutes, 30)
   assert.ok(mon.playbook.steps.length >= 2)
+  assert.equal(mon.tasks.length, mon.playbook.steps.length)
+  assert.equal(mon.tasks[0].id, mon.playbook.steps[0].id)
+  assert.ok(!mon.tasks.some((t) => /P\d{2}|第\s*\d+(?:\.\d+)*\s*节/.test(`${t.title} ${t.detail}`)))
   assert.ok(mon.playbook.matchedTemplate && mon.playbook.matchedTemplate.content.length > 20)
   assert.ok(mon.playbook.selfChecks.length >= 2)
 

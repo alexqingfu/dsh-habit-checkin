@@ -734,6 +734,27 @@ window.__ModuleLoader__.load({
   border-radius: 9px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dhc-step-card:hover {
+  border-color: var(--dsw-alias-brand-primary);
+}
+.dhc-step-card.is-checked {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 50%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-base));
+}
+.dhc-step-card.is-checked .dhc-checkbox {
+  background: var(--dsw-alias-state-success-primary);
+  border-color: var(--dsw-alias-state-success-primary);
+  color: #ffffff;
+}
+.dhc-step-card.is-checked .dhc-step-title {
+  text-decoration: line-through;
+  opacity: 0.78;
 }
 .dhc-step-num {
   width: 22px;
@@ -1822,13 +1843,13 @@ window.__ModuleLoader__.load({
                       onMouseEnter: () => setHoveredCell(item),
                       onMouseLeave: () => setHoveredCell(null),
                       onClick: () => void handleChangeDate(item.date),
-                    }, h('title', null, `${item.date} ${item.unitCode ? `(${item.unitCode}) ` : ''}${item.minutes}m`))
+                    }, h('title', null, `${item.date} ${(isEnglish ? item.unitLabelEn : item.unitLabel) ? `(${isEnglish ? item.unitLabelEn : item.unitLabel}) ` : ''}${item.minutes}m`))
                   }),
                 ),
               ),
               h('div', { className: 'dhc-hover-bar' },
                 hoveredCell
-                  ? `${hoveredCell.date}${hoveredCell.unitCode ? ` · ${hoveredCell.unitCode}` : ''} · ${tr('minuteUnit', { min: hoveredCell.minutes })}${hoveredCell.note ? ` · ${hoveredCell.note.slice(0, 36)}` : ''}`
+                  ? `${hoveredCell.date}${(isEnglish ? hoveredCell.unitLabelEn : hoveredCell.unitLabel) ? ` · ${isEnglish ? hoveredCell.unitLabelEn : hoveredCell.unitLabel}` : ''} · ${tr('minuteUnit', { min: hoveredCell.minutes })}${hoveredCell.note ? ` · ${hoveredCell.note.slice(0, 36)}` : ''}`
                   : (dp ? `${dp.date} (${isEnglish ? dp.weekdayEn : dp.weekdayLabel})` : ''),
               ),
               h('div', { className: 'dhc-heat-legend' },
@@ -2305,7 +2326,7 @@ window.__ModuleLoader__.load({
                       h('div', { className: 'dhc-date-bar' },
                         h('div', { className: 'dhc-date-center' },
                           h('span', { className: 'dhc-date-title' }, `${dp.date} · ${isEnglish ? dp.weekdayEn : dp.weekdayLabel}`),
-                          dp.unit ? h('span', { className: 'dhc-badge dhc-badge-brand' }, dp.unit.code) : null,
+                          dp.unit ? h('span', { className: 'dhc-badge dhc-badge-brand' }, isEnglish ? (dp.unit.displayLabelEn || dp.unit.displayLabel) : dp.unit.displayLabel) : null,
                           dp.checkin
                             ? h('span', { className: 'dhc-badge dhc-badge-success' }, tr('checkedBadge'))
                             : h('span', { className: 'dhc-badge' }, tr('notCheckedBadge')),
@@ -2364,7 +2385,7 @@ window.__ModuleLoader__.load({
                       // 当周/当日核心行动与验收标准卡
                       dp.unit ? h('div', { className: 'dhc-unit-box' },
                         h('div', { className: 'dhc-unit-head' },
-                          h('span', { className: 'dhc-unit-phase' }, `${dp.unit.code} · ${dp.unit.phase}`),
+                          h('span', { className: 'dhc-unit-phase' }, `${isEnglish ? (dp.unit.displayLabelEn || dp.unit.displayLabel) : dp.unit.displayLabel} · ${dp.unit.phase}`),
                           h('button', {
                             type: 'button',
                             className: `dhc-btn dhc-btn-sm${dp.unitCompleted ? ' dhc-btn-success' : ''}`,
@@ -2414,16 +2435,27 @@ window.__ModuleLoader__.load({
                             pb.promptCard,
                           ) : null,
                           h('div', { className: 'dhc-step-list' },
-                            steps.map((s) => h('div', { key: `${s.step}-${s.title}`, className: 'dhc-step-card' },
-                              h('span', { className: 'dhc-step-num' }, String(s.step)),
-                              h('div', { className: 'dhc-step-body' },
-                                h('div', { className: 'dhc-step-head' },
-                                  h('span', null, s.title),
-                                  s.minutes > 0 ? h('span', { className: 'dhc-badge' }, `${s.minutes}m`) : null,
+                            steps.map((s, idx) => {
+                              const stepId = s.id || dp.tasks[idx]?.id || `step-${idx + 1}`
+                              const checked = checkedTaskIds.includes(stepId)
+                              return h('button', {
+                                key: stepId,
+                                type: 'button',
+                                role: 'checkbox',
+                                'aria-checked': checked,
+                                className: `dhc-step-card${checked ? ' is-checked' : ''}`,
+                                onClick: () => handleToggleTask(stepId),
+                              },
+                                h('span', { className: 'dhc-checkbox' }, checked ? '✓' : ''),
+                                h('div', { className: 'dhc-step-body' },
+                                  h('div', { className: 'dhc-step-head' },
+                                    h('span', { className: 'dhc-step-title' }, `${idx + 1}. ${s.title}`),
+                                    s.minutes > 0 ? h('span', { className: 'dhc-badge' }, `${s.minutes}m`) : null,
+                                  ),
+                                  s.howTo ? h('div', { className: 'dhc-step-howto' }, s.howTo) : null,
                                 ),
-                                s.howTo ? h('div', { className: 'dhc-step-howto' }, s.howTo) : null,
-                              ),
-                            )),
+                              )
+                            }),
                           ),
                           // 答题 / 写作区紧贴题目和步骤正下方，打开就能直接写
                           h('div', { className: 'dhc-field', style: { marginTop: '4px' } },
@@ -2527,8 +2559,8 @@ window.__ModuleLoader__.load({
                         )
                       })() : null,
 
-                      // 今日勾选清单
-                      h('div', { style: { marginTop: '14px' } },
+                      // 无分步指南时回退展示简洁勾选清单（有分步指南时上方步骤本身即可直接勾选，不重复列两遍）
+                      !dp.playbook ? h('div', { style: { marginTop: '14px' } },
                         h('h3', { className: 'dhc-section-title' },
                           h('span', null, tr('todayChecklistTitle')),
                           dp.targetMinutes > 0 ? h('span', { className: 'dhc-badge' }, tr('suggestedMinutes', { min: dp.targetMinutes })) : null,
@@ -2553,7 +2585,7 @@ window.__ModuleLoader__.load({
                             )
                           }),
                         ),
-                      ),
+                      ) : null,
 
                       // 状态 + 分钟数 + 心得表单
                       h('div', { className: 'dhc-form-block' },
@@ -2635,7 +2667,7 @@ window.__ModuleLoader__.load({
                               onClick: () => void handleChangeDate(item.date),
                             },
                               h('div', { className: 'dhc-recent-top' },
-                                h('strong', null, `${item.date}${item.unitCode ? ` · ${item.unitCode}` : ''}`),
+                                h('strong', null, `${item.date}${(isEnglish ? item.unitLabelEn : item.unitLabel) ? ` · ${isEnglish ? item.unitLabelEn : item.unitLabel}` : ''}`),
                                 h('span', {
                                   className: `dhc-badge${item.status === 'done' ? ' dhc-badge-success' : item.status === 'partial' ? ' dhc-badge-warn' : ''}`,
                                 }, `${item.minutes}m`),
@@ -2673,7 +2705,7 @@ window.__ModuleLoader__.load({
                       : h('div', null,
                           selectedUnitDetail ? h('div', { className: 'dhc-detail-drawer' },
                             h('div', { className: 'dhc-unit-head' },
-                              h('strong', null, `${selectedUnitDetail.code} · ${selectedUnitDetail.phase}（${selectedUnitDetail.dateStart} ~ ${selectedUnitDetail.dateEnd}）`),
+                              h('strong', null, `${isEnglish ? (selectedUnitDetail.displayLabelEn || selectedUnitDetail.displayLabel) : selectedUnitDetail.displayLabel} · ${selectedUnitDetail.phase}（${selectedUnitDetail.dateStart} ~ ${selectedUnitDetail.dateEnd}）`),
                               h('div', { className: 'dhc-actions' },
                                 h('button', {
                                   type: 'button',
@@ -2719,7 +2751,7 @@ window.__ModuleLoader__.load({
                                 onClick: () => setSelectedUnitCode((prev) => (prev === u.code ? '' : u.code)),
                               },
                                 h('div', { className: 'dhc-tile-top' },
-                                  h('span', null, u.code),
+                                  h('span', null, isEnglish ? (u.displayLabelEn || u.displayLabel) : u.displayLabel),
                                   h('span', null, u.completed ? '✓' : u.isCurrent ? '●' : u.checkinDays > 0 ? `${u.checkinDays}d` : ''),
                                 ),
                                 h('div', { className: 'dhc-tile-text' }, u.action),

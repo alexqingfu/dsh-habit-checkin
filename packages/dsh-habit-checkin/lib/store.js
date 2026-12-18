@@ -7,7 +7,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PlanParseError, buildCustomPlan, extractTemplates, extractUnitPrompts, localDateIso, parseMarkdownPlan } from './parser.js'
+import { PlanParseError, buildCustomPlan, extractTemplates, extractUnitPrompts, humanizePlanForDisplay, localDateIso, parseMarkdownPlan } from './parser.js'
 import { buildPlanBundle, parsePlanBundle } from './protocol.js'
 import { computeStats, isValidIsoDate, resolveDayPlan } from './schedule.js'
 
@@ -88,24 +88,25 @@ async function saveIndex(dataDir, idx) {
 
 async function loadPlanAndRecord(dataDir, planId) {
   const dir = planDir(dataDir, planId)
-  const plan = await readJsonOrNull(join(dir, 'plan.json'))
-  if (!plan) {
+  const rawPlan = await readJsonOrNull(join(dir, 'plan.json'))
+  if (!rawPlan) {
     throw new PlanStoreError('找不到这个计划，可能已被移除。', 'plan-not-found', 404)
   }
   // 自动为旧版已导入的 Markdown 计划补全模板与题目卡，不改动用户的打卡记录
-  if (plan.hasSource && !Array.isArray(plan.templates)) {
+  if (rawPlan.hasSource && !Array.isArray(rawPlan.templates)) {
     try {
       const src = await readFile(join(dir, 'source.md'), 'utf8')
-      plan.templates = extractTemplates(src)
+      rawPlan.templates = extractTemplates(src)
       const prompts = extractUnitPrompts(src)
-      if (Array.isArray(plan.units)) {
-        plan.units = plan.units.map((u) => ({ ...u, ...(prompts[u.code] || {}) }))
+      if (Array.isArray(rawPlan.units)) {
+        rawPlan.units = rawPlan.units.map((u) => ({ ...u, ...(prompts[u.code] || {}) }))
       }
-      await writeJsonAtomic(join(dir, 'plan.json'), plan)
+      await writeJsonAtomic(join(dir, 'plan.json'), rawPlan)
     } catch {
-      plan.templates = []
+      rawPlan.templates = []
     }
   }
+  const plan = humanizePlanForDisplay(rawPlan)
   const record = (await readJsonOrNull(join(dir, 'records.json'))) || {
     planId: plan.id,
     startDate: plan.startDate,
