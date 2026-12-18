@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Growth check-in",
+    "description": "Open Growth check-in from the left sidebar to manage multiple self-improvement plans (Markdown weekly tables, daily lists, or recurring habits), log daily progress with a 16-week heatmap, 14-day focus chart, and full-cycle roadmap, and export or import shareable plan bundles (.habit-plan.json) without personal records so others can follow the same plan. All data stays in local JSON files; disabling the plugin preserves your saved data."
+  }
+}

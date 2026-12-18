@@ -1,0 +1,4 @@
+- insert:
+    - id: habit-checkin
+      name: '@local/dsh-habit-checkin'
+      config: {}
