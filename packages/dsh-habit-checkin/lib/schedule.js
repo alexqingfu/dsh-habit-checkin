@@ -107,7 +107,7 @@ function buildSelfChecks(unit, mode, tasks) {
     const parts = unit.acceptance
       .split(/[、，,。；;]/)
       .map((s) => s.trim())
-      .filter((s) => s.length >= 3)
+      .filter((s) => s.length >= 2)
       .slice(0, 3)
     parts.forEach((p) => checks.push(`是否已产出或推进：「${p}」？`))
   }
