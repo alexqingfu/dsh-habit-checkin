@@ -7,7 +7,8 @@
 | `packages/dsh-habit-checkin/index.js` | Host 插件入口：定义配置 Schema，挂载 `/api/dsh-habit-checkin/*` HTTP 接口，注册 `habit_checkin` Agent 工具 |
 | `packages/dsh-habit-checkin/client.js` | Client 前端模块：注入 `sidebar.panellist` 图标与 `main` 主面板，实现多计划切换、今日打卡、SVG 热力图/柱状图、路线图与导入导出弹窗 |
 | `packages/dsh-habit-checkin/lib/parser.js` | 通用计划解析器：将 Markdown（周表 / 每日表 / Day 标题 / 清单）与自定义表单转为统一结构化计划 |
-| `packages/dsh-habit-checkin/lib/schedule.js` | 纯函数日程与统计引擎：按日历日计算当日任务、连击天数、16 周热力图矩阵、14 天投入柱状图和全周期单元进度 |
+| `packages/dsh-habit-checkin/lib/schedule.js` | 纯函数日程与统计引擎：按日历日计算当日任务、分步实操指南（playbook）、连击天数、16 周热力图矩阵、14 天投入柱状图和全周期单元进度 |
+| `packages/dsh-habit-checkin/lib/coach.js` | AI 实操拆解与反方点评模块：复用 DSH 当前默认模型，将抽象目标拆成可执行步骤与填空模板，并审阅用户草稿 |
 | `packages/dsh-habit-checkin/lib/protocol.js` | `.habit-plan.json` v1 分享协议：打包纯模板或完整进度快照，导入时做严格字段校验 |
 | `packages/dsh-habit-checkin/lib/store.js` | 本地 JSON 原子存储层：管理多计划索引、单计划结构与打卡记录、导入导出和原稿读取 |
 | `packages/dsh-habit-checkin/samples/sample-52w-general.md` | 不含个人隐私的公开 12 周示例计划模板，供新用户一键试用 |

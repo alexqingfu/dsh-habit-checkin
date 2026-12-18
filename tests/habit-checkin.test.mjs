@@ -35,7 +35,7 @@ async function makeTempDir() {
   return mkdtemp(join(tmpdir(), 'dsh-habit-checkin-test-'))
 }
 
-function makeMockHost(dataDir, exportDir) {
+function makeMockHost(dataDir, exportDir, mockLlmText = '') {
   let route = null
   let registeredTool = null
   const cleanups = []
@@ -52,6 +52,17 @@ function makeMockHost(dataDir, exportDir) {
           register(tool) {
             registeredTool = tool
             return () => { registeredTool = null }
+          },
+        }
+      }
+      if (key === 'agentDefaultModel') {
+        return { currentSelection: () => ({ provider: 'mock-provider', model: 'mock-model' }) }
+      }
+      if (key === 'llm' && mockLlmText) {
+        return {
+          async *stream() {
+            yield { type: 'text-delta', text: mockLlmText }
+            yield { type: 'finish', reason: { kind: 'stop' } }
           },
         }
       }
@@ -136,6 +147,8 @@ test('若本机存在 Alex 52 周计划原稿，能零遗漏解析全部 P01-P52
   assert.equal(parsed.weeklyRhythm[7].minutes, 90)
   assert.equal(parsed.modes.busy.weeklyMinutes, 180)
   assert.equal(parsed.modes.trip.weeklyMinutes, 90)
+  assert.ok(parsed.templates.length >= 6)
+  assert.ok(parsed.units[0].promptCard && parsed.units[0].promptCard.includes('P01'))
 })
 
 test('支持多种不同格式的提升计划（每日表格、Day 标题、每日习惯清单、自定义新建）', () => {
@@ -185,6 +198,9 @@ test('日程计算与统计引擎：多模式任务生成、连击、16 周热�
   assert.equal(mon.unit.code, 'P01')
   assert.equal(mon.weekday, 1)
   assert.equal(mon.targetMinutes, 30)
+  assert.ok(mon.playbook.steps.length >= 2)
+  assert.ok(mon.playbook.matchedTemplate && mon.playbook.matchedTemplate.content.length > 20)
+  assert.ok(mon.playbook.selfChecks.length >= 2)
 
   const upcoming = resolveDayPlan(plan, record, '2027-01-01')
   assert.equal(upcoming.scheduleState, 'upcoming')
@@ -360,4 +376,47 @@ test('插件清单、多语言元数据与图标资源完整性检查', async ()
   assert.ok(svg.includes('viewBox="0 0 36 36"'))
   assert.ok(!svg.includes('<script') && !svg.includes('<style') && !svg.includes('<text'))
   assert.ok(buildPlanBundle({ kind: 'habit', title: 't', dailyHabits: [{ id: '1', title: 'a', targetMinutes: 10 }] }, {}).format === BUNDLE_FORMAT)
+})
+
+test('AI 实操拆解（coach/guide）与草稿点评（coach/review）可生成并持久化到当天仪表盘', async () => {
+  const dir = await makeTempDir()
+  const guidePayload = JSON.stringify({
+    todayOutput: '完成一份 400 字的 P01 独立取舍初稿和 1 条 14 天预测',
+    steps: [
+      { minutes: 20, title: '限时独立写初稿', howTo: '不查资料，按下方模板写出你的选择、放弃项与失败信号。' },
+      { minutes: 10, title: '登记二元预测', howTo: '写出 14 天后的核对日期、证据来源与把握度百分比。' },
+    ],
+    draftTemplate: '# P01 独立判断\n- 我的选择：\n- 我放弃了什么：',
+    selfChecks: ['是否写了放弃项？', '是否写了可观察的反证？'],
+  })
+  const host = makeMockHost(dir, join(dir, 'exports'), guidePayload)
+  const reviewHost = makeMockHost(dir, join(dir, 'exports'), '1. 最值得保留：思路清晰。\n2. 最薄弱：缺少样本分母。')
+
+  try {
+    const imported = await host.post('import-sample', {})
+    const planId = imported.body.plan.id
+
+    const guided = await host.post('coach/guide', {
+      planId,
+      date: '2027-01-11',
+      userContext: '我手头只有两家渠道的口头反馈',
+    })
+    assert.equal(guided.status, 200)
+    assert.equal(guided.body.ok, true)
+    assert.equal(guided.body.guide.steps.length, 2)
+    assert.equal(guided.body.dashboard.dayPlan.playbook.aiGuide.steps[0].title, '限时独立写初稿')
+
+    const reviewed = await reviewHost.post('coach/review', {
+      planId,
+      date: '2027-01-11',
+      draft: '我决定先做低成本验证，放弃盲目跟进 A 渠道。',
+    })
+    assert.equal(reviewed.status, 200)
+    assert.equal(reviewed.body.ok, true)
+    assert.ok(reviewed.body.dashboard.dayPlan.playbook.aiReview.feedback.includes('最值得保留'))
+  } finally {
+    host.dispose()
+    reviewHost.dispose()
+    await rm(dir, { recursive: true, force: true })
+  }
 })

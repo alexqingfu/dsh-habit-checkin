@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { generateDayGuide, getModelInfo, reviewDayDraft } from './lib/coach.js'
 import {
   PlanParseError,
   PlanStoreError,
@@ -82,6 +83,18 @@ export const Config = createStringConfigSchema('dsh-habit-checkin', {
   exportDir: {
     default: '',
     description: '计划分享包（.habit-plan.json）的默认导出目录。留空使用数据目录下的 exports。',
+  },
+  provider: {
+    default: '',
+    description: '选填。AI 拆解步骤与点评草稿使用的模型路由；留空默认跟随 DSH 当前所选模型。',
+  },
+  model: {
+    default: '',
+    description: '选填。AI 拆解步骤与点评草稿使用的模型 ID；留空默认跟随 DSH 当前所选模型。',
+  },
+  reasoningEffort: {
+    default: '',
+    description: '选填。AI 拆解与点评的推理档位；留空跟随默认选择。',
   },
 })
 
@@ -171,6 +184,7 @@ export class CheckinRouter {
         return {
           ...(await getPlanDashboard(this.dataDir, payload.planId, payload.date)),
           exportDir: this.exportDir,
+          modelInfo: getModelInfo(this.ctx, this.config),
         }
       case 'activate':
         return setActivePlan(this.dataDir, payload.planId)
@@ -203,6 +217,16 @@ export class CheckinRouter {
         return exportPlan(this.dataDir, this.exportDir, payload.planId, payload.mode)
       case 'source':
         return getPlanSource(this.dataDir, payload.planId)
+      case 'coach/guide':
+        return {
+          ...(await generateDayGuide(this.ctx, this.config, this.dataDir, payload)),
+          modelInfo: getModelInfo(this.ctx, this.config),
+        }
+      case 'coach/review':
+        return {
+          ...(await reviewDayDraft(this.ctx, this.config, this.dataDir, payload)),
+          modelInfo: getModelInfo(this.ctx, this.config),
+        }
       case 'delete':
         return deletePlan(this.dataDir, payload.planId)
       default:
@@ -234,6 +258,8 @@ function createCheckinTool(router) {
             'set_active',
             'export_plan',
             'delete_plan',
+            'generate_guide',
+            'review_draft',
           ],
           description: '要执行的打卡插件操作。',
         },
@@ -262,6 +288,14 @@ function createCheckinTool(router) {
         note: {
           type: 'string',
           description: '今日一句话心得或交付物摘要。',
+        },
+        user_context: {
+          type: 'string',
+          description: '选填。调用 generate_guide 时补充你手头的具体项目、资料或卡点，让拆解更贴合当下。',
+        },
+        draft: {
+          type: 'string',
+          description: '调用 review_draft 时提交的独立初稿或今日产出正文。',
         },
         file_path: {
           type: 'string',
@@ -423,6 +457,22 @@ function createCheckinTool(router) {
         case 'delete_plan':
           result = await router.dispatch('delete', { planId: args?.plan_id })
           summary = `已移除计划《${result.deletedTitle}》。`
+          break
+        case 'generate_guide':
+          result = await router.dispatch('coach/guide', {
+            planId: args?.plan_id,
+            date: args?.date,
+            userContext: args?.user_context,
+          })
+          summary = `已生成 ${args?.date || '今日'} 的具体实操拆解（共 ${result.guide.steps.length} 步）。`
+          break
+        case 'review_draft':
+          result = await router.dispatch('coach/review', {
+            planId: args?.plan_id,
+            date: args?.date,
+            draft: args?.draft,
+          })
+          summary = `已完成 ${args?.date || '今日'} 草稿的反方点评。`
           break
         default:
           throw new PlanStoreError(`不支持的操作：${action}`, 'unknown-action', 400)

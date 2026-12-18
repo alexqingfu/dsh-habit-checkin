@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check packages/dsh-habit-checkin/index.js && node --check packages/dsh-habit-checkin/client.js && node --check packages/dsh-habit-checkin/lib/parser.js && node --check packages/dsh-habit-checkin/lib/protocol.js && node --check packages/dsh-habit-checkin/lib/schedule.js && node --check packages/dsh-habit-checkin/lib/store.js"
+    "check": "node --check packages/dsh-habit-checkin/index.js && node --check packages/dsh-habit-checkin/client.js && node --check packages/dsh-habit-checkin/lib/parser.js && node --check packages/dsh-habit-checkin/lib/protocol.js && node --check packages/dsh-habit-checkin/lib/schedule.js && node --check packages/dsh-habit-checkin/lib/store.js && node --check packages/dsh-habit-checkin/lib/coach.js"
   }
 }

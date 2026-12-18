@@ -22,6 +22,7 @@ export function buildPlanBundle(plan, record, options = {}) {
     defaultMode: plan.defaultMode || 'standard',
     weeklyRhythm: plan.weeklyRhythm || defaultWeeklyRhythm(),
     modes: plan.modes || defaultModes(),
+    templates: Array.isArray(plan.templates) ? plan.templates : [],
     phases: Array.isArray(plan.phases) ? plan.phases : [],
     units: Array.isArray(plan.units) ? plan.units : [],
     dailyHabits: Array.isArray(plan.dailyHabits) ? plan.dailyHabits : [],
@@ -102,6 +103,7 @@ export function parsePlanBundle(raw, options = {}) {
     modes: srcPlan.modes && typeof srcPlan.modes === 'object'
       ? srcPlan.modes
       : defaultModes(),
+    templates: Array.isArray(srcPlan.templates) ? srcPlan.templates : [],
     phases: Array.isArray(srcPlan.phases) ? srcPlan.phases : [],
     units,
     dailyHabits,

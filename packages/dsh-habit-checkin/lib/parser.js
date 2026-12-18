@@ -262,6 +262,92 @@ function matchDayCode(cell) {
   return null
 }
 
+/** 提取文档中可复制的模板块（### 标题 + 紧随的 fenced code block）。 */
+export function extractTemplates(text) {
+  const templates = []
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n')
+  let pendingHeading = ''
+  let inFence = false
+  let fenceLang = ''
+  let fenceBuf = []
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]
+    const trimmed = line.trim()
+    if (!inFence) {
+      const hm = trimmed.match(/^#{2,4}\s+(.+)$/)
+      if (hm) {
+        pendingHeading = stripInlineMd(hm[1])
+        continue
+      }
+      const open = trimmed.match(/^```([a-zA-Z0-9_-]*)\s*$/)
+      if (open) {
+        inFence = true
+        fenceLang = open[1].toLowerCase()
+        fenceBuf = []
+      }
+      continue
+    }
+    if (/^```\s*$/.test(trimmed)) {
+      inFence = false
+      const content = fenceBuf.join('\n').trim()
+      // 排除目录树或纯 yaml 续接块，保留真正的可填写模板
+      const isTemplateLike = content.length >= 20
+        && fenceLang !== 'yaml'
+        && fenceLang !== 'yml'
+        && fenceLang !== 'text'
+        && !/^\s*~\//.test(content)
+        && pendingHeading
+      if (isTemplateLike) {
+        templates.push({
+          id: `tpl-${templates.length + 1}`,
+          title: pendingHeading,
+          content,
+        })
+      }
+      fenceBuf = []
+      continue
+    }
+    fenceBuf.push(line)
+  }
+  return templates
+}
+
+/** 提取文档中针对具体周次/天数写的任务卡或示范安排（如 > **P01｜...**、**P01 的 7 小时示范安排**）。 */
+export function extractUnitPrompts(text) {
+  const prompts = {}
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n')
+  let i = 0
+  while (i < lines.length) {
+    const trimmed = lines[i].trim()
+    // 匹配引用块任务卡：> **P01｜...**
+    if (trimmed.startsWith('>')) {
+      const block = []
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        block.push(lines[i].trim().replace(/^>\s?/, ''))
+        i += 1
+      }
+      const joined = block.join('\n').trim()
+      const codeMatch = joined.match(/^\*{0,2}([PWD]\d{1,3})\s*[｜|:：\s—-]/)
+      if (codeMatch) {
+        const code = codeMatch[1].toUpperCase()
+        prompts[code] = prompts[code] || {}
+        prompts[code].promptCard = block.map((b) => stripInlineMd(b)).filter(Boolean).join('\n')
+      }
+      continue
+    }
+    // 匹配单段示范安排：**P01 的 7 小时示范安排** ...
+    const demoMatch = trimmed.match(/^\*\*([PWD]\d{1,3})[^*]{0,20}(?:安排|步骤|示范|示例)\*\*\s*(.+)$/)
+    if (demoMatch) {
+      const code = demoMatch[1].toUpperCase()
+      prompts[code] = prompts[code] || {}
+      prompts[code].dayBreakdown = stripInlineMd(demoMatch[2])
+    }
+    i += 1
+  }
+  return prompts
+}
+
 /**
  * 将 Markdown / 纯文本提升计划解析为标准结构化对象。
  * @param {string} rawText
@@ -306,6 +392,8 @@ export function parseMarkdownPlan(rawText, options = {}) {
   if (!title) title = fallbackTitle || '未命名提升计划'
   const startDate = extractStartDate(text, options.startDate)
   const { weeklyRhythm, modes } = parseRhythmAndModes(lines)
+  const templates = extractTemplates(text)
+  const unitPrompts = extractUnitPrompts(text)
 
   // 1) 尝试解析周计划表格（如 P01-P52 / W01-W52 / 第1周...），按编码去重避免把后文复盘汇总表重复计为新周次
   const weeklyUnits = []
@@ -394,8 +482,12 @@ export function parseMarkdownPlan(rawText, options = {}) {
       defaultMode: 'standard',
       weeklyRhythm,
       modes,
+      templates,
       phases: Array.from(phaseMap.values()),
-      units: weeklyUnits,
+      units: weeklyUnits.map((u) => ({
+        ...u,
+        ...(unitPrompts[u.code] || {}),
+      })),
       dailyHabits: [],
     }
   }
@@ -410,8 +502,12 @@ export function parseMarkdownPlan(rawText, options = {}) {
       defaultMode: 'standard',
       weeklyRhythm,
       modes,
+      templates,
       phases: Array.from(phaseMap.values()),
-      units: dailyTableUnits,
+      units: dailyTableUnits.map((u) => ({
+        ...u,
+        ...(unitPrompts[u.code] || {}),
+      })),
       dailyHabits: [],
     }
   }
@@ -465,11 +561,13 @@ export function parseMarkdownPlan(rawText, options = {}) {
       defaultMode: 'standard',
       weeklyRhythm,
       modes,
+      templates,
       phases,
       units: dayHeadingUnits.map((u) => ({
         ...u,
         action: u.action || (u.tasks[0] || u.title),
         acceptance: u.tasks.length > 1 ? `完成全部 ${u.tasks.length} 项清单` : '',
+        ...(unitPrompts[u.code] || {}),
       })),
       dailyHabits: [],
     }
@@ -527,6 +625,7 @@ export function parseMarkdownPlan(rawText, options = {}) {
       defaultMode: 'standard',
       weeklyRhythm,
       modes: defaultModes(totalDaily * 7),
+      templates,
       phases: [{ name: sectionName, dateRange: '' }],
       units: [],
       dailyHabits: habits,
@@ -554,6 +653,7 @@ export function parseMarkdownPlan(rawText, options = {}) {
     defaultMode: 'standard',
     weeklyRhythm,
     modes,
+    templates,
     phases,
     units: dailyUnits,
     dailyHabits: [],

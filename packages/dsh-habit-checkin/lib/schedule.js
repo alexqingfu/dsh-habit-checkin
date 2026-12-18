@@ -44,6 +44,252 @@ export function weekMonday(iso) {
   return addDays(iso, -(getWeekday(iso) - 1))
 }
 
+/** 从计划自带模板中挑选最贴合今天星期与本周主题的一份模板；若无模板则动态拼出一份可填骨架。 */
+function pickTemplateForDay(plan, unit, weekday, mode, targetDate) {
+  const templates = Array.isArray(plan.templates) ? plan.templates : []
+  const combined = `${unit?.action || ''} ${unit?.acceptance || ''}`
+
+  if (templates.length > 0) {
+    const findBy = (re) => templates.find((t) => re.test(t.title))
+    if (weekday === 5) {
+      const rev = findBy(/复盘/)
+      if (rev) return rev
+    }
+    if (weekday === 1) {
+      const pred = findBy(/预测|判断|任务卡/)
+      if (pred) return pred
+    }
+    if (/协作|同事|经销商|沟通|谈判|关系图|争取/.test(combined)) {
+      const collab = findBy(/协作/)
+      if (collab) return collab
+    }
+    if (/备忘录|决定|选择|取舍|优先级/.test(combined)) {
+      const memo = findBy(/备忘录/)
+      if (memo) return memo
+    }
+    if (weekday === 7 || /稿|写作|成稿|作品/.test(combined)) {
+      const write = findBy(/写作|成稿/)
+      if (write) return write
+    }
+    return templates[0]
+  }
+
+  // 通用计划没有附带模板时，自动生成一份拿来就能填的 Markdown 草稿骨架
+  const header = unit ? `# ${unit.code} · ${targetDate} 今日产出` : `# ${plan.title} · ${targetDate} 今日打卡`
+  if (mode === 'trip') {
+    return {
+      id: 'auto-trip',
+      title: '出差轻量记录骨架',
+      content: `${header}\n- 今日 1 条一手观察：\n- 它如何改变或验证了我的原判断：\n- 下一步最小动作：`,
+    }
+  }
+  return {
+    id: 'auto-daily',
+    title: '今日实操草稿骨架',
+    content: [
+      header,
+      unit ? `- 今日聚焦目标：${unit.action}` : `- 今日聚焦：${plan.title}`,
+      '- 1. 我的独立判断 / 核心做法：',
+      '- 2. 支撑依据或关键数字（写清来源，不知道就标“待查”）：',
+      '- 3. 一个反例或最大风险：',
+      unit?.acceptance ? `- 4. 对照验收（${unit.acceptance}）还缺什么：` : '- 4. 明天的第一步：',
+    ].join('\n'),
+  }
+}
+
+/** 根据验收标准拆出 2-3 条做完就能自查的清单问题。 */
+function buildSelfChecks(unit, mode, tasks) {
+  if (mode === 'pause') {
+    return ['已确认今日休整不焦虑，并记录了恢复后要回看的最近一条决定。']
+  }
+  const checks = []
+  if (unit?.acceptance) {
+    const parts = unit.acceptance
+      .split(/[、，,。；;]/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 3)
+      .slice(0, 3)
+    parts.forEach((p) => checks.push(`是否已产出或推进：「${p}」？`))
+  }
+  if (checks.length < 2) {
+    checks.push('是否把自己的原始想法/数字落在了下方写作框，而不只是脑子里想了一遍？')
+  }
+  if (checks.length < 3 && tasks.length > 0) {
+    checks.push('是否明确了明天坐下来要做的第一步（具体到 1 个动作）？')
+  }
+  return checks.slice(0, 3)
+}
+
+/** 为每一天组装“不用思考就能上手”的分步操作指南（含离线步骤 + 原稿题目卡 + 配套模板 + AI 深度拆解/点评）。 */
+function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeInfo, dayRhythm, targetMinutes, targetDate, tasks }) {
+  const effectiveWeekday = plan.kind === 'weekly' && scheduleState === 'upcoming' ? 1 : weekday
+  const aiGuide = (record?.aiGuides && record.aiGuides[targetDate]) || null
+  const aiReview = (record?.aiReviews && record.aiReviews[targetDate]) || null
+  const matchedTemplate = pickTemplateForDay(plan, unit, effectiveWeekday, mode, targetDate)
+  const selfChecks = buildSelfChecks(unit, mode, tasks)
+  const total = Math.max(15, Number(targetMinutes) || 30)
+
+  let todayOutput = ''
+  let steps = []
+
+  if (mode === 'pause') {
+    todayOutput = '今天休整不断档，不强制产出。'
+    steps = [
+      { step: 1, minutes: 5, title: '标明暂停并回看上一条有效记录', howTo: modeInfo?.summary || '点下方「休息 / 跳过」完成打卡，恢复时从最近一条有效结论继续。' },
+    ]
+  } else if (plan.kind === 'habit') {
+    todayOutput = `完成今日 ${tasks.length} 项习惯动作并留下一句复盘`
+    steps = tasks.map((t, idx) => ({
+      step: idx + 1,
+      minutes: Number(t.targetMinutes) || 15,
+      title: t.title,
+      howTo: t.detail || `专心完成「${t.title}」，完成后勾选上方清单并在下方记一句收获。`,
+    }))
+  } else if (plan.kind === 'daily') {
+    todayOutput = unit?.acceptance || unit?.action || '完成当日核心动作'
+    const p1 = Math.max(5, Math.round(total * 0.25))
+    const p2 = Math.max(10, Math.round(total * 0.55))
+    const p3 = Math.max(5, total - p1 - p2)
+    steps = [
+      {
+        step: 1,
+        minutes: p1,
+        title: '先套用下方模板，写清今天要解决的问题',
+        howTo: `点「一键填入模板」把骨架放进下方写作框，先用自己的话写出今天要搞定的焦点：${unit?.action || plan.title}。`,
+      },
+      {
+        step: 2,
+        minutes: p2,
+        title: '动手完成主体动作并保留过程证据',
+        howTo: Array.isArray(unit?.tasks) && unit.tasks.length > 0
+          ? `按顺序逐项完成：${unit.tasks.join(' → ')}。`
+          : `围绕「${unit?.action || ''}」动手做一遍，把关键数据、结论或卡点直接记在写作框里。`,
+      },
+      {
+        step: 3,
+        minutes: p3,
+        title: '对照验收标准自检并打卡收口',
+        howTo: unit?.acceptance
+          ? `逐条核对「${unit.acceptance}」，有把握后点「AI 点评我的产出」或直接完成打卡。`
+          : '写下今天最大的一个收获与明天的第一步，点击保存打卡。',
+      },
+    ]
+  } else {
+    // weekly 计划（如 52 周计划）：结合当天星期几的节奏 + 本周行动 + 验收标准，拆成 3 步具体动作
+    const rhythmTask = dayRhythm?.task || '按节奏推进本周核心任务'
+    const rhythmSupport = dayRhythm?.support || ''
+    todayOutput = unit
+      ? `${unit.code}（${WEEKDAY_ZH[weekday]}）：${rhythmTask}`
+      : rhythmTask
+
+    if (mode === 'trip') {
+      steps = [
+        { step: 1, minutes: 10, title: '抓一条今天真实遇到的一手观察', howTo: `结合 ${unit?.code || '本周'}（${unit?.action || ''}），挑一件今天在客户/同事沟通中听到的具体事实。` },
+        { step: 2, minutes: 10, title: '用 3 句话填进下方写作框', howTo: '写清：发生了什么、它有没有改变你的原判断、还缺什么证据。写完直接保存打卡。' },
+      ]
+    } else if (effectiveWeekday === 1) {
+      const m1 = Math.max(10, Math.round(total * 0.65))
+      const m2 = Math.max(5, total - m1)
+      steps = [
+        {
+          step: 1,
+          minutes: m1,
+          title: '先不查资料，独立写下本周判断初稿',
+          howTo: unit?.promptCard
+            ? '直接看上方「本期具体题目卡」，点「一键填入模板」后用 300—500 字写出你的选择、放弃项和判断理由（未知项标“不知道”）。'
+            : `针对「${unit?.action || ''}」，先点「一键填入模板」，不翻旧资料直接写出你的初步结论和 2 条理由。`,
+        },
+        {
+          step: 2,
+          minutes: m2,
+          title: '登记 1 条可验证的截止条件 / 概率预测',
+          howTo: '写清：到哪一天、看到哪份具体记录算对（计 1）还是算错（计 0），以及你现在的把握度（0%—100%）。写完可点「AI 点评我的产出」拿反例。',
+        },
+      ]
+    } else if (effectiveWeekday === 2 || effectiveWeekday === 4) {
+      const m1 = Math.max(15, Math.round(total * 0.6))
+      const m2 = Math.max(10, total - m1)
+      steps = [
+        {
+          step: 1,
+          minutes: m1,
+          title: `带着 ${unit?.code || '本周'} 问题做定向阅读或查证`,
+          howTo: `聚焦「${unit?.action || ''}」，只找 1 份最相关的资料或问 1 位相关同事；不要泛泛刷资料。${rhythmSupport ? `（提示：${rhythmSupport}）` : ''}`,
+        },
+        {
+          step: 2,
+          minutes: m2,
+          title: '在写作框沉淀「1 条可用推论 + 1 条适用边界」',
+          howTo: '用大白话写下：今天查到的事实支持什么结论？在什么条件下这条结论会失效？写完打卡。',
+        },
+      ]
+    } else if (effectiveWeekday === 3 || effectiveWeekday === 6) {
+      const m1 = Math.max(15, Math.round(total * 0.6))
+      const m2 = Math.max(10, total - m1)
+      steps = [
+        {
+          step: 1,
+          minutes: m1,
+          title: effectiveWeekday === 3 ? '手算 / 拆解一次关键数字或逻辑' : '用自己的真实案例重新复算一遍',
+          howTo: `围绕「${unit?.action || ''}」，在纸上或表格里列出核心输入、单位、币种/口径和公式，把缺失数字明确标成“未知项”。`,
+        },
+        {
+          step: 2,
+          minutes: m2,
+          title: '改一个关键假设做压力检查',
+          howTo: `把最不确定的 1 个假设调差 30%，看结论会不会翻转；把结果贴进下方写作框，需要时点「AI 点评」帮你查漏。`,
+        },
+      ]
+    } else if (effectiveWeekday === 5) {
+      const m1 = Math.max(15, Math.round(total * 0.5))
+      const m2 = Math.max(15, total - m1)
+      steps = [
+        {
+          step: 1,
+          minutes: m1,
+          title: '做一次低成本小验证或发出协作请求',
+          howTo: `围绕「${unit?.action || ''}」，发出 1 个具体、有截止日的核实动作或写好请求草稿。`,
+        },
+        {
+          step: 2,
+          minutes: m2,
+          title: '完成本周复盘并定下周第一步',
+          howTo: `点「一键填入模板」按周复盘清单核对：本周验收「${unit?.acceptance || '核心产出'}」完成了哪几项？没完成的标延期，写下下周一第一步。`,
+        },
+      ]
+    } else {
+      const m1 = Math.max(20, Math.round(total * 0.65))
+      const m2 = Math.max(10, total - m1)
+      steps = [
+        {
+          step: 1,
+          minutes: m1,
+          title: `整理 ${unit?.code || '本周'} 最终短稿或交付物`,
+          howTo: `把周一到周五零散记下的判断、数字和证据合并成一页清晰结论，逐项对照验收：${unit?.acceptance || '本周产出'}。`,
+        },
+        {
+          step: 2,
+          minutes: m2,
+          title: '做反方自检并标记本周达成',
+          howTo: '把定稿贴到下方写作框，点「AI 点评我的产出」做一次反方压力测试，修订后勾选上方「标记达成」。',
+        },
+      ]
+    }
+  }
+
+  return {
+    todayOutput,
+    promptCard: unit?.promptCard || '',
+    dayBreakdown: unit?.dayBreakdown || '',
+    steps,
+    matchedTemplate,
+    allTemplates: Array.isArray(plan.templates) ? plan.templates : [],
+    selfChecks,
+    aiGuide,
+    aiReview,
+  }
+}
+
 /** 根据计划结构、当前模式与指定日期，生成当天应该执行的打卡任务清单。 */
 export function resolveDayPlan(plan, record, targetDateInput) {
   const todayIso = localDateIso()
@@ -72,6 +318,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
               : (Number(h.targetMinutes) || 20),
         }))
     const targetMinutes = tasks.reduce((s, t) => s + (Number(t.targetMinutes) || 0), 0)
+    const playbook = buildPlaybook({ plan, record, unit: null, weekday, mode, modeInfo, dayRhythm: null, targetMinutes, targetDate, tasks })
     return {
       date: targetDate,
       todayIso,
@@ -88,6 +335,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       unitCompleted: false,
       tasks,
       targetMinutes,
+      playbook,
       checkin,
     }
   }
@@ -133,6 +381,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       }
     }
     const targetMinutes = tasks.reduce((s, t) => s + (Number(t.targetMinutes) || 0), 0)
+    const playbook = buildPlaybook({ plan, record, unit, weekday, mode, modeInfo, dayRhythm: null, targetMinutes, targetDate, tasks })
     return {
       date: targetDate,
       todayIso,
@@ -149,6 +398,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       unitCompleted: unit ? completedUnits.has(unit.code) : false,
       tasks,
       targetMinutes,
+      playbook,
       checkin,
     }
   }
@@ -229,6 +479,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
       ? (Number(dayRhythm.minutes) || 45)
       : (Number(modeInfo.dailyMinutes) || 30)
 
+  const playbook = buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeInfo, dayRhythm, targetMinutes, targetDate, tasks })
   return {
     date: targetDate,
     todayIso,
@@ -245,6 +496,7 @@ export function resolveDayPlan(plan, record, targetDateInput) {
     unitCompleted: unit ? completedUnits.has(unit.code) : false,
     tasks,
     targetMinutes,
+    playbook,
     checkin,
   }
 }

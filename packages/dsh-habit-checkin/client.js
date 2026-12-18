@@ -55,8 +55,28 @@ window.__ModuleLoader__.load({
       statusPartial: '部分完成',
       statusRest: '休息 / 跳过',
       minutesLabel: '实际投入（分钟）',
-      noteLabel: '今日心得 / 交付物摘要（选填）',
-      notePlaceholder: '写下今天完成的关键产出、一个数字结论，或遇到的卡点…',
+      noteLabel: '今日产出 / 打卡草稿（点上方「一键填入模板」即可直接照着写）',
+      notePlaceholder: '可以直接点上方「一键填入模板」生成填空骨架，在这里写出你的独立判断、数字测算或今日复盘…',
+      guideTitle: '今天具体怎么做',
+      guideAiBadge: 'AI 定制拆解',
+      guideBuiltInBadge: '默认分步指南',
+      guideOutputLabel: '今天结束你会拿到',
+      guidePromptCardTitle: '本期具体题目 / 场景',
+      guideSelfCheckTitle: '做完后 30 秒自检',
+      guideContextPlaceholder: '选填：写一句你手头的真实情况或卡点（如“只有客户口头报价，第一步查什么？”），AI 会按你的场景拆解…',
+      guideAiBtn: 'AI 拆解具体做法',
+      guideAiRegenBtn: '重新 AI 拆解',
+      guideAiBusyBtn: 'AI 正在拆解步骤…',
+      applyTemplateBtn: '一键填入写作模板',
+      templatePreviewShow: '预览模板',
+      templatePreviewHide: '收起模板',
+      templateAppliedToast: '已把「{name}」填入下方写作框，可以直接开始写',
+      guideReadyToast: '已生成 {date} 的具体实操步骤，可直接照着做',
+      reviewBtn: 'AI 点评我的产出',
+      reviewBusyBtn: 'AI 正在审阅…',
+      reviewCardTitle: 'AI 反方点评',
+      reviewReadyToast: 'AI 已完成点评，看完可直接修订上方草稿',
+      modelHint: '模型：{model}',
       saveCheckinBtn: '完成今日打卡',
       updateCheckinBtn: '更新打卡记录',
       savingBtn: '保存中…',
@@ -179,8 +199,28 @@ window.__ModuleLoader__.load({
       statusPartial: 'Partial',
       statusRest: 'Rest / skip',
       minutesLabel: 'Minutes spent',
-      noteLabel: 'Takeaway / deliverable note (optional)',
-      notePlaceholder: 'Capture your key output, one number, or a blocker for today…',
+      noteLabel: 'Today’s output / draft (click "Insert template" above to start filling)',
+      notePlaceholder: 'Click "Insert template" above for a ready-to-fill skeleton, or write your judgment, numbers, and takeaways here…',
+      guideTitle: 'How to do today’s task',
+      guideAiBadge: 'AI breakdown',
+      guideBuiltInBadge: 'Step-by-step guide',
+      guideOutputLabel: 'Concrete output today',
+      guidePromptCardTitle: 'Prompt / scenario card',
+      guideSelfCheckTitle: 'Quick self-check',
+      guideContextPlaceholder: 'Optional: add your real context or blocker so AI tailors every step…',
+      guideAiBtn: 'AI step-by-step breakdown',
+      guideAiRegenBtn: 'Regenerate steps',
+      guideAiBusyBtn: 'Breaking down steps…',
+      applyTemplateBtn: 'Insert writing template',
+      templatePreviewShow: 'Preview template',
+      templatePreviewHide: 'Hide template',
+      templateAppliedToast: 'Inserted "{name}" into the writing box below',
+      guideReadyToast: 'Generated actionable steps for {date}',
+      reviewBtn: 'AI review my draft',
+      reviewBusyBtn: 'Reviewing…',
+      reviewCardTitle: 'AI critical review',
+      reviewReadyToast: 'AI review ready — revise your draft above anytime',
+      modelHint: 'Model: {model}',
       saveCheckinBtn: 'Complete check-in',
       updateCheckinBtn: 'Update check-in',
       savingBtn: 'Saving…',
@@ -652,9 +692,120 @@ window.__ModuleLoader__.load({
 }
 .dhc-textarea {
   width: 100%;
-  min-height: 76px;
+  min-height: 120px;
   resize: vertical;
+  line-height: 1.55;
+}
+.dhc-guide-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dhc-prompt-card {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border-left: 3px solid var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-base);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.dhc-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dhc-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+}
+.dhc-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-brand-primary);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.dhc-step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dhc-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dhc-step-howto {
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1.55;
+}
+.dhc-selfcheck-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
   line-height: 1.5;
+}
+.dhc-ai-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dhc-tpl-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.dhc-review-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-base));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dhc-review-body {
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  color: var(--dsw-alias-label-primary);
 }
 .dhc-unit-box {
   margin-top: 14px;
@@ -1172,10 +1323,12 @@ window.__ModuleLoader__.load({
 
           const fileInputRef = React.useRef(null)
           const rootRef = React.useRef(null)
+          const noteRef = React.useRef(null)
 
           const [plans, setPlans] = React.useState([])
           const [activePlanId, setActivePlanId] = React.useState('')
           const [dashboard, setDashboard] = React.useState(null)
+          const [modelInfo, setModelInfo] = React.useState({ active: null })
           const [selectedDate, setSelectedDate] = React.useState('')
           const [busy, setBusy] = React.useState('')
           const [errorMsg, setErrorMsg] = React.useState('')
@@ -1191,6 +1344,9 @@ window.__ModuleLoader__.load({
           const [statusInput, setStatusInput] = React.useState('done')
           const [minutesInput, setMinutesInput] = React.useState('30')
           const [noteInput, setNoteInput] = React.useState('')
+          const [coachContext, setCoachContext] = React.useState('')
+          const [showTemplatePreview, setShowTemplatePreview] = React.useState(false)
+          const [selectedTplId, setSelectedTplId] = React.useState('')
 
           // 弹窗状态
           const [modal, setModal] = React.useState('')
@@ -1230,9 +1386,11 @@ window.__ModuleLoader__.load({
             setPlans(Array.isArray(res.plans) ? res.plans : [])
             setActivePlanId(res.activePlanId || '')
             setDashboard(res.dashboard || null)
+            if (res.modelInfo) setModelInfo(res.modelInfo)
             if (res.dashboard?.dayPlan) {
               const dp = res.dashboard.dayPlan
               setSelectedDate(dp.date)
+              setSelectedTplId('')
               if (dp.checkin) {
                 setCheckedTaskIds(Array.isArray(dp.checkin.completedTaskIds) ? dp.checkin.completedTaskIds : [])
                 setStatusInput(dp.checkin.status || 'done')
@@ -1518,6 +1676,60 @@ window.__ModuleLoader__.load({
             } finally {
               setBusy('')
             }
+          }
+
+          const handleGenerateGuide = async () => {
+            if (!activePlanId || !dashboard?.dayPlan || busy) return
+            setBusy('guide')
+            setErrorMsg('')
+            try {
+              const d = dashboard.dayPlan.date
+              const res = await callApi('coach/guide', {
+                planId: activePlanId,
+                date: d,
+                userContext: coachContext,
+              })
+              applyDashboardResponse(res)
+              setNotice({ kind: 'success', text: tr('guideReadyToast', { date: d }) })
+            } catch (err) {
+              setErrorMsg(String(err?.message || err))
+            } finally {
+              setBusy('')
+            }
+          }
+
+          const handleReviewDraft = async () => {
+            if (!activePlanId || !dashboard?.dayPlan || busy) return
+            if (!noteInput.trim()) return
+            setBusy('review')
+            setErrorMsg('')
+            try {
+              const d = dashboard.dayPlan.date
+              const res = await callApi('coach/review', {
+                planId: activePlanId,
+                date: d,
+                draft: noteInput,
+              })
+              // 保留用户刚写的草稿不被覆盖
+              const keepDraft = noteInput
+              applyDashboardResponse(res)
+              setNoteInput(keepDraft)
+              setNotice({ kind: 'success', text: tr('reviewReadyToast') })
+            } catch (err) {
+              setErrorMsg(String(err?.message || err))
+            } finally {
+              setBusy('')
+            }
+          }
+
+          const handleApplyTemplate = (tplTitle, tplContent) => {
+            if (!tplContent) return
+            setNoteInput((prev) => (prev.trim() ? `${prev.trim()}\n\n${tplContent}` : tplContent))
+            setNotice({ kind: 'success', text: tr('templateAppliedToast', { name: tplTitle }) })
+            setTimeout(() => {
+              noteRef.current?.focus()
+              noteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }, 50)
           }
 
           const kindLabel = (kind) => (
@@ -2163,6 +2375,104 @@ window.__ModuleLoader__.load({
                         ) : null,
                       ) : null,
 
+                      // 今天具体怎么做（手把手操作指南 + 题目卡 + 模板 + AI 深度拆解）
+                      dp.playbook ? (() => {
+                        const pb = dp.playbook
+                        const activeAi = pb.aiGuide
+                        const steps = activeAi?.steps?.length ? activeAi.steps : (pb.steps || [])
+                        const outputGoal = activeAi?.todayOutput || pb.todayOutput
+                        const checks = activeAi?.selfChecks?.length ? activeAi.selfChecks : (pb.selfChecks || [])
+                        const allTpls = Array.isArray(pb.allTemplates) ? pb.allTemplates : []
+                        const pickedTpl = (selectedTplId && allTpls.find((x) => x.id === selectedTplId))
+                          || (activeAi?.draftTemplate ? { id: 'ai-tpl', title: tr('guideAiBadge'), content: activeAi.draftTemplate } : null)
+                          || pb.matchedTemplate
+
+                        return h('div', { className: 'dhc-guide-box' },
+                          h('div', { className: 'dhc-unit-head' },
+                            h('div', { className: 'dhc-date-center' },
+                              h('h3', { className: 'dhc-section-title', style: { margin: 0 } }, tr('guideTitle')),
+                              h('span', { className: `dhc-badge${activeAi ? ' dhc-badge-brand' : ''}` },
+                                activeAi ? tr('guideAiBadge') : tr('guideBuiltInBadge'),
+                              ),
+                            ),
+                            modelInfo?.active ? h('span', { className: 'dhc-unit-phase' }, tr('modelHint', { model: modelInfo.active })) : null,
+                          ),
+                          outputGoal ? h('div', { className: 'dhc-unit-line' },
+                            h('strong', null, tr('guideOutputLabel')),
+                            h('span', null, outputGoal),
+                          ) : null,
+                          pb.promptCard ? h('div', { className: 'dhc-prompt-card' },
+                            h('div', { style: { fontWeight: 650, marginBottom: '4px', color: 'var(--dsw-alias-brand-primary)' } }, tr('guidePromptCardTitle')),
+                            pb.promptCard,
+                          ) : null,
+                          h('div', { className: 'dhc-step-list' },
+                            steps.map((s) => h('div', { key: `${s.step}-${s.title}`, className: 'dhc-step-card' },
+                              h('span', { className: 'dhc-step-num' }, String(s.step)),
+                              h('div', { className: 'dhc-step-body' },
+                                h('div', { className: 'dhc-step-head' },
+                                  h('span', null, s.title),
+                                  s.minutes > 0 ? h('span', { className: 'dhc-badge' }, `${s.minutes}m`) : null,
+                                ),
+                                s.howTo ? h('div', { className: 'dhc-step-howto' }, s.howTo) : null,
+                              ),
+                            )),
+                          ),
+                          checks.length > 0 ? h('div', null,
+                            h('div', { className: 'dhc-field-label', style: { marginBottom: '4px' } }, tr('guideSelfCheckTitle')),
+                            h('ul', { className: 'dhc-selfcheck-list' },
+                              checks.map((ck, i) => h('li', { key: i }, ck)),
+                            ),
+                          ) : null,
+                          h('div', { className: 'dhc-ai-bar' },
+                            h('input', {
+                              type: 'text',
+                              className: 'dhc-input',
+                              style: { flex: 1, minWidth: '200px', height: '32px', fontSize: '12.5px' },
+                              value: coachContext,
+                              placeholder: tr('guideContextPlaceholder'),
+                              onChange: (e) => setCoachContext(e.target.value),
+                              onKeyDown: (e) => {
+                                if (e.key === 'Enter' && !busy) {
+                                  e.preventDefault()
+                                  void handleGenerateGuide()
+                                }
+                              },
+                            }),
+                            h('button', {
+                              type: 'button',
+                              className: 'dhc-btn dhc-btn-primary dhc-btn-sm',
+                              style: { height: '32px', padding: '0 12px' },
+                              disabled: Boolean(busy),
+                              onClick: handleGenerateGuide,
+                            }, busy === 'guide' ? tr('guideAiBusyBtn') : (activeAi ? tr('guideAiRegenBtn') : tr('guideAiBtn'))),
+                          ),
+                          pickedTpl ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+                            h('div', { className: 'dhc-actions' },
+                              allTpls.length > 1 ? h('select', {
+                                className: 'dhc-select',
+                                style: { height: '28px', padding: '0 8px', fontSize: '12px' },
+                                value: selectedTplId || (pickedTpl.id === 'ai-tpl' ? '' : pickedTpl.id),
+                                onChange: (e) => setSelectedTplId(e.target.value),
+                              },
+                                activeAi?.draftTemplate ? h('option', { value: '' }, tr('guideAiBadge')) : null,
+                                allTpls.map((tp) => h('option', { key: tp.id, value: tp.id }, tp.title)),
+                              ) : null,
+                              h('button', {
+                                type: 'button',
+                                className: 'dhc-btn dhc-btn-sm',
+                                onClick: () => handleApplyTemplate(pickedTpl.title, pickedTpl.content),
+                              }, `${tr('applyTemplateBtn')}（${pickedTpl.title}）`),
+                              h('button', {
+                                type: 'button',
+                                className: 'dhc-btn dhc-btn-sm',
+                                onClick: () => setShowTemplatePreview((v) => !v),
+                              }, showTemplatePreview ? tr('templatePreviewHide') : tr('templatePreviewShow')),
+                            ),
+                            showTemplatePreview ? h('pre', { className: 'dhc-tpl-preview' }, pickedTpl.content) : null,
+                          ) : null,
+                        )
+                      })() : null,
+
                       // 今日勾选清单
                       h('div', { style: { marginTop: '14px' } },
                         h('h3', { className: 'dhc-section-title' },
@@ -2238,19 +2548,35 @@ window.__ModuleLoader__.load({
                         h('div', { className: 'dhc-field' },
                           h('label', { className: 'dhc-field-label' }, tr('noteLabel')),
                           h('textarea', {
+                            ref: noteRef,
                             className: 'dhc-textarea',
                             value: noteInput,
                             placeholder: tr('notePlaceholder'),
                             onChange: (e) => setNoteInput(e.target.value),
                           }),
                         ),
+                        dp.playbook?.aiReview ? h('div', { className: 'dhc-review-box' },
+                          h('div', { className: 'dhc-unit-head' },
+                            h('strong', { style: { fontSize: '13px' } }, tr('reviewCardTitle')),
+                            dp.playbook.aiReview.model ? h('span', { className: 'dhc-badge' }, dp.playbook.aiReview.model) : null,
+                          ),
+                          h('div', { className: 'dhc-review-body' }, dp.playbook.aiReview.feedback),
+                        ) : null,
                         h('div', { className: 'dhc-actions', style: { justifyContent: 'space-between' } },
-                          dp.checkin ? h('button', {
-                            type: 'button',
-                            className: 'dhc-btn dhc-btn-danger',
-                            disabled: Boolean(busy),
-                            onClick: handleDeleteCheckin,
-                          }, tr('undoCheckinBtn')) : h('span'),
+                          h('div', { className: 'dhc-actions' },
+                            dp.checkin ? h('button', {
+                              type: 'button',
+                              className: 'dhc-btn dhc-btn-danger',
+                              disabled: Boolean(busy),
+                              onClick: handleDeleteCheckin,
+                            }, tr('undoCheckinBtn')) : null,
+                            h('button', {
+                              type: 'button',
+                              className: 'dhc-btn',
+                              disabled: Boolean(busy) || !noteInput.trim(),
+                              onClick: handleReviewDraft,
+                            }, busy === 'review' ? tr('reviewBusyBtn') : tr('reviewBtn')),
+                          ),
                           h('button', {
                             type: 'button',
                             className: 'dhc-btn dhc-btn-success',

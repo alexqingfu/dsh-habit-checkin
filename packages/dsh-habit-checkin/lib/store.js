@@ -7,7 +7,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PlanParseError, buildCustomPlan, localDateIso, parseMarkdownPlan } from './parser.js'
+import { PlanParseError, buildCustomPlan, extractTemplates, extractUnitPrompts, localDateIso, parseMarkdownPlan } from './parser.js'
 import { buildPlanBundle, parsePlanBundle } from './protocol.js'
 import { computeStats, isValidIsoDate, resolveDayPlan } from './schedule.js'
 
@@ -92,15 +92,65 @@ async function loadPlanAndRecord(dataDir, planId) {
   if (!plan) {
     throw new PlanStoreError('找不到这个计划，可能已被移除。', 'plan-not-found', 404)
   }
+  // 自动为旧版已导入的 Markdown 计划补全模板与题目卡，不改动用户的打卡记录
+  if (plan.hasSource && !Array.isArray(plan.templates)) {
+    try {
+      const src = await readFile(join(dir, 'source.md'), 'utf8')
+      plan.templates = extractTemplates(src)
+      const prompts = extractUnitPrompts(src)
+      if (Array.isArray(plan.units)) {
+        plan.units = plan.units.map((u) => ({ ...u, ...(prompts[u.code] || {}) }))
+      }
+      await writeJsonAtomic(join(dir, 'plan.json'), plan)
+    } catch {
+      plan.templates = []
+    }
+  }
   const record = (await readJsonOrNull(join(dir, 'records.json'))) || {
     planId: plan.id,
     startDate: plan.startDate,
     mode: plan.defaultMode || 'standard',
     completedUnits: [],
     checkins: {},
+    aiGuides: {},
+    aiReviews: {},
     updatedAt: plan.createdAt,
   }
   return { plan, record, dir }
+}
+
+/** 供 AI 拆解与点评模块读取指定计划（留空时取当前激活计划）。 */
+export async function loadPlanBundleForCoach(dataDir, planId) {
+  const { activePlanId } = await listPlans(dataDir)
+  const targetId = planId || activePlanId
+  if (!targetId) {
+    throw new PlanStoreError('请先导入或新建一份提升计划。', 'no-active-plan', 404)
+  }
+  return loadPlanAndRecord(dataDir, targetId)
+}
+
+/** 保存某日的 AI 实操拆解指南并返回最新仪表盘。 */
+export async function saveAiGuide(dataDir, planId, dateInput, guideEntry) {
+  const { plan, record, dir } = await loadPlanAndRecord(dataDir, planId)
+  const date = isValidIsoDate(dateInput) ? dateInput : localDateIso()
+  if (!record.aiGuides || typeof record.aiGuides !== 'object') record.aiGuides = {}
+  record.aiGuides[date] = guideEntry
+  record.updatedAt = new Date().toISOString()
+  await writeJsonAtomic(join(dir, 'records.json'), record)
+  await syncSummaryInIndex(dataDir, plan, record, false)
+  return getPlanDashboard(dataDir, planId, date)
+}
+
+/** 保存某日的 AI 草稿点评并返回最新仪表盘。 */
+export async function saveAiReview(dataDir, planId, dateInput, reviewEntry) {
+  const { plan, record, dir } = await loadPlanAndRecord(dataDir, planId)
+  const date = isValidIsoDate(dateInput) ? dateInput : localDateIso()
+  if (!record.aiReviews || typeof record.aiReviews !== 'object') record.aiReviews = {}
+  record.aiReviews[date] = reviewEntry
+  record.updatedAt = new Date().toISOString()
+  await writeJsonAtomic(join(dir, 'records.json'), record)
+  await syncSummaryInIndex(dataDir, plan, record, false)
+  return getPlanDashboard(dataDir, planId, date)
 }
 
 /** 根据完整计划与打卡记录生成轻量列表摘要项。 */
