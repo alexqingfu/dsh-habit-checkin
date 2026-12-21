@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
       emptyDesc: '支持上传你的 Markdown 提升计划（52 周周表、每日清单或习惯清单），也能导入别人分享的 .habit-plan.json 计划包，或者直接在这里新建一份。',
       emptyStep1: '1. 上传 Markdown 计划或导入别人的 .habit-plan.json 分享包',
       emptyStep2: '2. 每天按计划节奏勾选打卡，记录投入分钟数和一句话心得',
-      emptyStep3: '3. 导出不含个人记录的计划模板，让同事或朋友导入后一起打卡',
+      emptyStep3: '3. 导出不含打卡记录的计划模板，让同事或朋友导入后一起打卡',
       statProgress: '整体进度',
       statStreak: '当前连击',
       statWeek: '本周投入',

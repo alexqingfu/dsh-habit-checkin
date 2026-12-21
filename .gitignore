@@ -6,3 +6,4 @@ coverage/
 *.log
 *.tmp
 .tools/
+dist/

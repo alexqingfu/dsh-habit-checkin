@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -29,7 +28,6 @@ import {
 
 const ROOT_DIR = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const PKG_DIR = join(ROOT_DIR, 'packages', 'dsh-habit-checkin')
-const ALEX_LOCAL_PLAN = '/Users/alexliu1/Desktop/个人文件/提升/Alex_52周个人提升计划_dsh执行版.md'
 
 async function makeTempDir() {
   return mkdtemp(join(tmpdir(), 'dsh-habit-checkin-test-'))
@@ -123,39 +121,6 @@ test('解析内置 12 周示例 Markdown 计划并完整还原节奏、模式与
   assert.equal(parsed.modes.busy.weeklyMinutes, 150)
   assert.equal(parsed.modes.trip.weeklyMinutes, 90)
   assert.equal(parsed.modes.pause.weeklyMinutes, 0)
-})
-
-test('若本机存在 Alex 52 周计划原稿，能零遗漏解析全部 P01-P52 与 420 分钟标准周', async (t) => {
-  if (!existsSync(ALEX_LOCAL_PLAN)) {
-    t.skip('非本机环境，跳过私有计划文件检查')
-    return
-  }
-  const md = await readFile(ALEX_LOCAL_PLAN, 'utf8')
-  const parsed = parseMarkdownPlan(md, { filename: 'Alex_52周个人提升计划_dsh执行版.md' })
-
-  assert.equal(parsed.kind, 'weekly')
-  assert.equal(parsed.title, 'Alex 的 52 周个人提升计划')
-  assert.equal(parsed.startDate, '2027-01-11')
-  assert.equal(parsed.units.length, 52)
-  assert.equal(parsed.units[0].code, 'P01')
-  assert.equal(parsed.units[51].code, 'P52')
-  assert.equal(parsed.phases.length, 4)
-
-  const sumMins = Object.values(parsed.weeklyRhythm).reduce((s, x) => s + x.minutes, 0)
-  assert.equal(sumMins, 420)
-  assert.equal(parsed.weeklyRhythm[1].minutes, 30)
-  assert.equal(parsed.weeklyRhythm[7].minutes, 90)
-  assert.equal(parsed.modes.busy.weeklyMinutes, 180)
-  assert.equal(parsed.modes.trip.weeklyMinutes, 90)
-  assert.ok(parsed.templates.length >= 6)
-  // 面向用户的文案不应泄露内部编码（P01 / P01—P13 / 第 1.3 节），内部 code 仅作隐藏键
-  assert.ok(parsed.units[0].promptCard && parsed.units[0].promptCard.includes('这个月，下一天工作时间最值得用在哪里'))
-  assert.ok(!parsed.units[0].promptCard.startsWith('P01'))
-  assert.ok(!parsed.units[0].action.includes('1.3'))
-  assert.ok(parsed.units[0].action.includes('这个月，下一天工作时间最值得用在哪里'))
-  assert.ok(!parsed.phases[0].name.includes('P01'))
-  assert.ok(!parsed.units[2].acceptance.includes('P01'))
-  assert.ok(parsed.units[2].acceptance.includes('第 1 周'))
 })
 
 test('支持多种不同格式的提升计划（每日表格、Day 标题、每日习惯清单、自定义新建）', () => {

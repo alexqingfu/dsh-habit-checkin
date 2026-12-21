@@ -2,9 +2,16 @@
   "name": "@local/dsh-habit-checkin",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "成长打卡：在 DSH 里管理多份个人提升计划、每天可视化打卡（热力图、时长图、全周期路线图），并支持导入/导出计划分享包让别人一起打卡。",
   "type": "module",
   "main": "./index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexqingfu/dsh-habit-checkin.git",
+    "directory": "packages/dsh-habit-checkin"
+  },
+  "homepage": "https://github.com/alexqingfu/dsh-habit-checkin#readme",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -20,6 +27,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "README.md",
+    "LICENSE",
     "icon.svg"
   ],
   "engines": {

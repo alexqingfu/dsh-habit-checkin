@@ -2,6 +2,12 @@
 
 在 DeepSeek Harness（DSH）中管理多份个人提升计划，每天打开即可可视化打卡，也支持导出或导入计划分享包让别人跟着同一套计划打卡。
 
+[GitHub 项目主页](https://github.com/alexqingfu/dsh-habit-checkin) · [下载最新 ZIP](https://github.com/alexqingfu/dsh-habit-checkin/releases/latest)
+
+## 安装
+
+适用于 DSH 0.3.0-rc.4 起的 0.3.x 版本（需要 Web 插件环境）。解压分发 ZIP 后，在 DSH「插件 → 添加插件 → 本地目录」选择解压出的 `dsh-habit-checkin` 文件夹（其中应直接包含 `package.json` 和 `cordis.patch.yml`），按页面提示安装。无需 npm、数据库或额外服务。安装后在左侧栏打开「成长打卡」，可新建计划或导入 Markdown；数据不会随插件一起分享。
+
 ## 怎么用
 
 1. 在左侧导航栏点击「成长打卡」打开面板。
@@ -13,3 +19,5 @@
 ## 数据存放
 
 所有计划与打卡记录均以本地 JSON 文件保存在 `$DSH_HOME/dsh-habit-checkin`（可在插件配置 `dataDir` 修改），无任何外部数据库依赖。
+
+导出「纯计划模板包」只去除打卡记录，不会删除计划标题、描述、任务或模板内的私人内容，请分享前检查；「完整进度包」还包含打卡记录。点击 AI 拆解或 AI 点评时，相关计划内容、补充背景或草稿会发送到 DSH 当前所选模型服务；不使用 AI 功能时无需配置模型。

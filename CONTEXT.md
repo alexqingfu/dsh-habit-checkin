@@ -1,5 +1,12 @@
 # CONTEXT
 
+## 当前状态（2026-12-21）
+
+- 独立分发包已完成：`dist/dsh-habit-checkin-0.1.0.zip`（15 个文件，无本机数据）；其他 DSH 0.3.0-rc.4 起的 0.3.x Web 用户解压后在「插件 → 添加插件 → 本地目录」选择 `dsh-habit-checkin` 即可安装。
+- 源码测试 7/7 通过；从 ZIP 解压出的包测试 7/7 通过；在隔离的 DSH_HOME 新建 profile 安装 ZIP 后，Web 服务、插件 API 和客户端模块加载验证通过。
+- 移除依赖本机私人计划路径的测试；澄清「模板包只剥离打卡记录」和「AI 功能会向所选模型服务发送内容」的隐私边界；补充 MIT 许可。
+- 代码与说明发布在 https://github.com/alexqingfu/dsh-habit-checkin ，分发包作为 GitHub Release 附件提供。
+
 ## 当前状态（2026-12-18）
 
 - 已针对用户反馈「只告诉大目标，不知道具体要怎么做」完成核心升级：
