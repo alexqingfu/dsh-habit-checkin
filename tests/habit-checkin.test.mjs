@@ -174,7 +174,7 @@ test('日程计算与统计引擎：多模式任务生成、连击、16 周热�
   assert.equal(mon.weekday, 1)
   assert.equal(mon.targetMinutes, 30)
   assert.equal(mon.playbook.steps.length, 4)
-  assert.ok(mon.playbook.steps.every((s) => s.title && s.howTo && s.placeholder && s.required === true))
+  assert.ok(mon.playbook.steps.every((s) => s.title && !/计\s*1|计\s*0|打开草稿框|复制模板/.test(`${s.title} ${s.howTo || ''}`)))
   assert.equal(mon.tasks.length, mon.playbook.steps.length)
   assert.equal(mon.tasks[0].id, mon.playbook.steps[0].id)
   assert.ok(!mon.tasks.some((t) => /P\d{2}|第\s*\d+(?:\.\d+)*\s*节/.test(`${t.title} ${t.detail}`)))
@@ -187,7 +187,7 @@ test('日程计算与统计引擎：多模式任务生成、连击、16 周热�
 
   const busy = resolveDayPlan(plan, { ...record, mode: 'busy' }, '2027-01-13')
   assert.equal(busy.mode, 'busy')
-  assert.ok(busy.tasks[0].title.includes('忙碌周'))
+  assert.ok(busy.tasks[0].title.includes('时间紧'))
 
   const stats = computeStats(plan, record, '2027-01-13')
   assert.equal(stats.totalCheckinDays, 3)
@@ -402,8 +402,8 @@ test('AI 实操拆解（coach/guide）与深度点评（coach/review）可生成
     assert.equal(reviewed.body.ok, true)
     assert.ok(reviewed.body.dashboard.dayPlan.playbook.aiReview.feedback.includes('完成度与漏项检查'))
     assert.equal(capturedReviewReqs.length, 1)
-    assert.ok(capturedReviewReqs[0].system.includes('### 1. 完成度与漏项检查'))
-    assert.ok(capturedReviewReqs[0].system.includes('### 6. 下一步修订建议'))
+    assert.ok(capturedReviewReqs[0].system.includes('### 1. 哪些想透了，哪些还漏着'))
+    assert.ok(capturedReviewReqs[0].system.includes('### 6. 下一步怎么改更扎实'))
     assert.ok(capturedReviewReqs[0].messages[0].content[0].text.includes('我的选择与放弃项'))
   } finally {
     host.dispose()

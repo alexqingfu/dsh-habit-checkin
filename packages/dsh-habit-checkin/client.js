@@ -55,40 +55,35 @@ window.__ModuleLoader__.load({
       statusPartial: '部分完成',
       statusRest: '休息 / 跳过',
       minutesLabel: '实际投入（分钟）',
-      noteLabel: '整段自由写作',
-      notePlaceholder: '直接在这里写出你的回答、独立判断或今日复盘…',
+      noteLabel: '写下你的完整思考',
+      notePlaceholder: '按你自己的话一气呵成写下来就行，不用分栏也不用套格式…',
       wordCountLabel: '已写 {count} 字',
-      answeredProgress: '已填 {done}/{total} 项',
-      modeGuidedBtn: '分栏逐项填',
-      modeFreeBtn: '整段自由写',
-      stepFilledBadge: '已填',
-      stepRequiredBadge: '必填',
-      stepOptionalBadge: '选填',
+      guidePromptsHint: '动笔时顺带想透这几件事',
       refTemplatesShow: '参考模板',
       refTemplatesHide: '收起模板',
-      guideAiToggleShow: '让 AI 按手头情况定制问题',
-      guideAiToggleHide: '收起定制输入',
-      guideTitle: '今日逐项作答',
-      guideAiBadge: 'AI 定制问题',
-      guideBuiltInBadge: '默认问题清单',
-      guideOutputLabel: '今天结束你会拿到',
-      guidePromptCardTitle: '本期具体题目 / 场景',
+      guideAiToggleShow: '按我手头情况换个问法',
+      guideAiToggleHide: '收起输入',
+      guideTitle: '今天要解决的问题',
+      guideAiBadge: '已按现状定制',
+      guideBuiltInBadge: '今日思考题',
+      guideOutputLabel: '核心聚焦',
+      guidePromptCardTitle: '题目 / 场景',
       guideSelfCheckTitle: '做完后 30 秒自检',
-      guideContextPlaceholder: '选填：写一句你手头的真实情况或卡点（如“只有客户口头报价，第一步查什么？”），AI 会按你的场景定制 3-4 个直填问题…',
-      guideAiBtn: 'AI 定制今日问题',
-      guideAiRegenBtn: '重新定制问题',
-      guideAiBusyBtn: 'AI 正在定制问题…',
-      applyTemplateBtn: '套用到自由写作框',
+      guideContextPlaceholder: '选填：写一句你手头的真实项目或困惑（如“正纠结两个拉美代理商怎么选”），AI 会换成贴合你现状的问法…',
+      guideAiBtn: '换一套贴合现状的问法',
+      guideAiRegenBtn: '重新换一套问法',
+      guideAiBusyBtn: '正在整理问法…',
+      applyTemplateBtn: '填入写作框',
       templatePreviewShow: '预览模板',
       templatePreviewHide: '收起模板',
-      templateAppliedToast: '已切换到自由写作并填入「{name}」',
-      guideReadyToast: '已生成 {date} 的直填问题清单，可直接逐栏作答',
+      templateAppliedToast: '已将「{name}」填入下方写作框',
+      guideReadyToast: '已更新 {date} 的思考引导',
       reviewBtn: 'AI 深度点评',
-      reviewAgainBtn: '按修改后重新点评',
+      reviewAgainBtn: '改完后重新点评',
       reviewBackToEditBtn: '回到上方修改',
       reviewBusyBtn: 'AI 正在深度点评…',
-      reviewCardTitle: 'AI 教练深度点评',
-      reviewReadyToast: 'AI 深度点评已生成，可对照逐项补充后再复评',
+      reviewCardTitle: 'AI 导师深度点评',
+      reviewReadyToast: 'AI 深度点评已生成，看完可直接回到上方修改',
       modelHint: '模型：{model}',
       saveCheckinBtn: '完成今日打卡',
       updateCheckinBtn: '更新打卡记录',
@@ -212,39 +207,34 @@ window.__ModuleLoader__.load({
       statusPartial: 'Partial',
       statusRest: 'Rest / skip',
       minutesLabel: 'Minutes spent',
-      noteLabel: 'Free-form writing',
-      notePlaceholder: 'Write your answer, independent judgment, or reflection here…',
+      noteLabel: 'Write your full response',
+      notePlaceholder: 'Write naturally in one place — no rigid template needed…',
       wordCountLabel: '{count} chars',
-      answeredProgress: '{done}/{total} filled',
-      modeGuidedBtn: 'Guided fields',
-      modeFreeBtn: 'Free writing',
-      stepFilledBadge: 'Filled',
-      stepRequiredBadge: 'Required',
-      stepOptionalBadge: 'Optional',
+      guidePromptsHint: 'Key angles to think through as you write',
       refTemplatesShow: 'Templates',
       refTemplatesHide: 'Hide templates',
-      guideAiToggleShow: 'Tailor questions with AI',
-      guideAiToggleHide: 'Hide AI input',
-      guideTitle: 'Today’s guided prompts',
-      guideAiBadge: 'AI tailored',
-      guideBuiltInBadge: 'Guided prompts',
-      guideOutputLabel: 'Concrete output today',
-      guidePromptCardTitle: 'Prompt / scenario card',
+      guideAiToggleShow: 'Tailor angles to my context',
+      guideAiToggleHide: 'Hide input',
+      guideTitle: 'Today’s focus question',
+      guideAiBadge: 'Tailored',
+      guideBuiltInBadge: 'Today’s prompt',
+      guideOutputLabel: 'Focus',
+      guidePromptCardTitle: 'Scenario / prompt',
       guideSelfCheckTitle: 'Quick self-check',
-      guideContextPlaceholder: 'Optional: add your real context or blocker so AI tailors 3-4 direct prompts…',
-      guideAiBtn: 'Tailor prompts with AI',
-      guideAiRegenBtn: 'Regenerate prompts',
-      guideAiBusyBtn: 'Tailoring prompts…',
-      applyTemplateBtn: 'Use in free writing',
+      guideContextPlaceholder: 'Optional: share your real project or dilemma so AI tailors the angles…',
+      guideAiBtn: 'Tailor angles with AI',
+      guideAiRegenBtn: 'Refresh angles',
+      guideAiBusyBtn: 'Tailoring…',
+      applyTemplateBtn: 'Insert into editor',
       templatePreviewShow: 'Preview template',
       templatePreviewHide: 'Hide template',
-      templateAppliedToast: 'Switched to free writing and inserted "{name}"',
-      guideReadyToast: 'Generated direct prompts for {date}',
+      templateAppliedToast: 'Inserted "{name}" into the writing box',
+      guideReadyToast: 'Updated today’s thinking angles for {date}',
       reviewBtn: 'AI deep review',
       reviewAgainBtn: 'Re-review after edits',
       reviewBackToEditBtn: 'Back to edit',
       reviewBusyBtn: 'Running deep review…',
-      reviewCardTitle: 'AI Coach Deep Review',
+      reviewCardTitle: 'AI Mentor Deep Review',
       reviewReadyToast: 'AI deep review ready — edit above and re-review anytime',
       modelHint: 'Model: {model}',
       saveCheckinBtn: 'Complete check-in',
@@ -806,6 +796,36 @@ window.__ModuleLoader__.load({
 .dhc-step-input:focus {
   border-color: var(--dsw-alias-brand-primary);
   background: var(--dsw-alias-bg-base);
+}
+.dhc-angles-box {
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dhc-angles-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-secondary);
+}
+.dhc-angles-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-primary);
+}
+.dhc-angles-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  margin-top: 2px;
 }
 .dhc-ref-box {
   padding: 10px 12px;
@@ -1450,56 +1470,6 @@ window.__ModuleLoader__.load({
           return step?.id || dp?.tasks?.[idx]?.id || `step-${idx + 1}`
         }
 
-        function composeStructuredNote(steps, answersMap, dp) {
-          const parts = []
-          steps.forEach((s, idx) => {
-            const sid = resolveStepId(s, idx, dp)
-            const val = String(answersMap?.[sid] || '').trim()
-            if (!val) return
-            parts.push(`### ${idx + 1}. ${s.title || `问题 ${idx + 1}`}\n${val}`)
-          })
-          return parts.join('\n\n')
-        }
-
-        function parseStructuredNote(noteText, steps, dp) {
-          const raw = String(noteText || '').trim()
-          if (!steps || steps.length === 0) return { mode: 'free', answers: {} }
-          if (!raw) return { mode: 'guided', answers: {} }
-
-          const sectionRe = /^###\s+(.+)$/gm
-          const matches = [...raw.matchAll(sectionRe)]
-          if (matches.length === 0) {
-            return { mode: 'free', answers: {} }
-          }
-
-          const answers = {}
-          let matchedCount = 0
-          for (let i = 0; i < matches.length; i += 1) {
-            const heading = String(matches[i][1] || '').trim()
-            const start = matches[i].index + matches[i][0].length
-            const end = i + 1 < matches.length ? matches[i + 1].index : raw.length
-            const body = raw.slice(start, end).trim()
-            if (!body) continue
-
-            const cleanHeading = heading.replace(/^\d+[.、)\s]+/, '').trim()
-            let targetIdx = steps.findIndex((s) => s.title && (s.title === cleanHeading || cleanHeading.includes(s.title) || s.title.includes(cleanHeading)))
-            if (targetIdx < 0) {
-              const numMatch = heading.match(/^(\d+)[.、)\s]/)
-              if (numMatch) {
-                const n = Number(numMatch[1]) - 1
-                if (n >= 0 && n < steps.length) targetIdx = n
-              }
-            }
-            if (targetIdx >= 0) {
-              const sid = resolveStepId(steps[targetIdx], targetIdx, dp)
-              answers[sid] = answers[sid] ? `${answers[sid]}\n\n${body}` : body
-              matchedCount += 1
-            }
-          }
-          if (matchedCount === 0) return { mode: 'free', answers: {} }
-          return { mode: 'guided', answers }
-        }
-
         function renderInlineMarkdown(text, keyPrefix) {
           const nodes = []
           const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`)/g
@@ -1607,8 +1577,6 @@ window.__ModuleLoader__.load({
           const [statusInput, setStatusInput] = React.useState('done')
           const [minutesInput, setMinutesInput] = React.useState('30')
           const [noteInput, setNoteInput] = React.useState('')
-          const [writeMode, setWriteMode] = React.useState('guided')
-          const [stepAnswers, setStepAnswers] = React.useState({})
           const [coachContext, setCoachContext] = React.useState('')
           const [showAiInput, setShowAiInput] = React.useState(false)
           const [showRefTemplates, setShowRefTemplates] = React.useState(false)
@@ -1656,27 +1624,20 @@ window.__ModuleLoader__.load({
             if (res.modelInfo) setModelInfo(res.modelInfo)
             if (res.dashboard?.dayPlan) {
               const dp = res.dashboard.dayPlan
-              const activeSteps = getActivePlaybookSteps(dp)
               setSelectedDate(dp.date)
               setSelectedTplId('')
               setShowRefTemplates(false)
               setShowTemplatePreview(false)
               if (dp.checkin) {
-                const savedNote = dp.checkin.note || ''
-                const parsed = parseStructuredNote(savedNote, activeSteps, dp)
                 setCheckedTaskIds(Array.isArray(dp.checkin.completedTaskIds) ? dp.checkin.completedTaskIds : [])
                 setStatusInput(dp.checkin.status || 'done')
                 setMinutesInput(String(dp.checkin.minutes ?? dp.targetMinutes ?? 30))
-                setNoteInput(savedNote)
-                setWriteMode(parsed.mode)
-                setStepAnswers(parsed.answers)
+                setNoteInput(dp.checkin.note || '')
               } else {
                 setCheckedTaskIds([])
                 setStatusInput(dp.mode === 'pause' ? 'rest' : 'done')
                 setMinutesInput(String(dp.targetMinutes ?? 30))
                 setNoteInput('')
-                setWriteMode(activeSteps.length > 0 ? 'guided' : 'free')
-                setStepAnswers({})
               }
             }
           }, [])
@@ -1974,54 +1935,6 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const handleStepAnswerChange = (stepId, value, steps) => {
-            if (!dashboard?.dayPlan) return
-            const dpNow = dashboard.dayPlan
-            const nextAnswers = { ...stepAnswers, [stepId]: value }
-            setStepAnswers(nextAnswers)
-            setNoteInput(composeStructuredNote(steps, nextAnswers, dpNow))
-
-            const hasText = Boolean(String(value || '').trim())
-            setCheckedTaskIds((prev) => {
-              const exists = prev.includes(stepId)
-              if (hasText && !exists) {
-                const next = [...prev, stepId]
-                if (next.length >= steps.length && steps.length > 0) setStatusInput('done')
-                else if (next.length > 0) setStatusInput('partial')
-                return next
-              }
-              if (!hasText && exists) {
-                const next = prev.filter((id) => id !== stepId)
-                if (next.length >= steps.length && steps.length > 0) setStatusInput('done')
-                else if (next.length > 0) setStatusInput('partial')
-                return next
-              }
-              return prev
-            })
-          }
-
-          const handleSwitchWriteMode = (nextMode, steps) => {
-            if (nextMode === writeMode) return
-            const dpNow = dashboard?.dayPlan
-            if (nextMode === 'free') {
-              const composed = composeStructuredNote(steps, stepAnswers, dpNow)
-              if (composed && !noteInput.trim()) setNoteInput(composed)
-              setWriteMode('free')
-              return
-            }
-            // 从整段自由写作切回分栏：优先按标题解析，若原稿是纯段落则放入第 1 栏避免丢失
-            const parsed = parseStructuredNote(noteInput, steps, dpNow)
-            if (Object.keys(parsed.answers).length > 0) {
-              setStepAnswers(parsed.answers)
-            } else if (noteInput.trim() && steps.length > 0) {
-              const firstId = resolveStepId(steps[0], 0, dpNow)
-              const seeded = { [firstId]: noteInput.trim() }
-              setStepAnswers(seeded)
-              setNoteInput(composeStructuredNote(steps, seeded, dpNow))
-            }
-            setWriteMode('guided')
-          }
-
           const handleReviewDraft = async () => {
             if (!activePlanId || !dashboard?.dayPlan || busy) return
             if (!noteInput.trim()) return
@@ -2034,15 +1947,11 @@ window.__ModuleLoader__.load({
                 date: d,
                 draft: noteInput,
               })
-              // 保留用户刚写的分栏与草稿内容不被覆盖
+              // 保留用户刚写的思考内容不被覆盖
               const keepDraft = noteInput
-              const keepMode = writeMode
-              const keepAnswers = { ...stepAnswers }
               const keepChecked = [...checkedTaskIds]
               applyDashboardResponse(res)
               setNoteInput(keepDraft)
-              setWriteMode(keepMode)
-              setStepAnswers(keepAnswers)
               setCheckedTaskIds(keepChecked)
               setNotice({ kind: 'success', text: tr('reviewReadyToast') })
             } catch (err) {
@@ -2054,7 +1963,6 @@ window.__ModuleLoader__.load({
 
           const handleApplyTemplate = (tplTitle, tplContent) => {
             if (!tplContent) return
-            setWriteMode('free')
             setNoteInput((prev) => (prev.trim() ? `${prev.trim()}\n\n${tplContent}` : tplContent))
             setNotice({ kind: 'success', text: tr('templateAppliedToast', { name: tplTitle }) })
             setTimeout(() => {
@@ -2706,20 +2614,18 @@ window.__ModuleLoader__.load({
                         ) : null,
                       ) : null,
 
-                      // 今日逐项作答（指引与分栏输入框合一，兼容自由写作与折叠参考模板）
+                      // 今天要解决的问题（自然引导 + 单一大写作框 + 深度点评）
                       dp.playbook ? (() => {
                         const pb = dp.playbook
                         const activeAi = pb.aiGuide
                         const steps = getActivePlaybookSteps(dp)
                         const outputGoal = activeAi?.todayOutput || pb.todayOutput
-                        const checks = activeAi?.selfChecks?.length ? activeAi.selfChecks : (pb.selfChecks || [])
                         const allTpls = Array.isArray(pb.allTemplates) ? pb.allTemplates : []
                         const pickedTpl = (selectedTplId && allTpls.find((x) => x.id === selectedTplId))
                           || (activeAi?.draftTemplate ? { id: 'ai-tpl', title: tr('guideAiBadge'), content: activeAi.draftTemplate } : null)
                           || pb.matchedTemplate
                         const charCount = noteInput.replace(/\s+/g, '').length
-                        const answeredCount = steps.filter((s, idx) => Boolean(String(stepAnswers[resolveStepId(s, idx, dp)] || '').trim())).length
-                        const isGuided = writeMode === 'guided' && steps.length > 0
+                        const isHabitPlan = plan.kind === 'habit'
 
                         return h('div', { ref: guideBoxRef, className: 'dhc-guide-box' },
                           h('div', { className: 'dhc-unit-head' },
@@ -2728,22 +2634,9 @@ window.__ModuleLoader__.load({
                               h('span', { className: `dhc-badge${activeAi ? ' dhc-badge-brand' : ''}` },
                                 activeAi ? tr('guideAiBadge') : tr('guideBuiltInBadge'),
                               ),
-                              isGuided ? h('span', { className: 'dhc-badge' }, tr('answeredProgress', { done: answeredCount, total: steps.length })) : null,
                             ),
                             h('div', { className: 'dhc-actions' },
-                              steps.length > 0 ? h('div', { className: 'dhc-seg' },
-                                h('button', {
-                                  type: 'button',
-                                  className: `dhc-seg-btn${isGuided ? ' is-active' : ''}`,
-                                  onClick: () => handleSwitchWriteMode('guided', steps),
-                                }, tr('modeGuidedBtn')),
-                                h('button', {
-                                  type: 'button',
-                                  className: `dhc-seg-btn${!isGuided ? ' is-active' : ''}`,
-                                  onClick: () => handleSwitchWriteMode('free', steps),
-                                }, tr('modeFreeBtn')),
-                              ) : null,
-                              pickedTpl ? h('button', {
+                              pickedTpl && !isHabitPlan ? h('button', {
                                 type: 'button',
                                 className: 'dhc-btn dhc-btn-sm',
                                 onClick: () => setShowRefTemplates((v) => !v),
@@ -2782,46 +2675,36 @@ window.__ModuleLoader__.load({
                             ),
                             showTemplatePreview ? h('pre', { className: 'dhc-tpl-preview' }, pickedTpl.content) : null,
                           ) : null,
-                          isGuided ? h('div', { className: 'dhc-step-list' },
+                          isHabitPlan && steps.length > 0 ? h('div', { className: 'dhc-task-list' },
                             steps.map((s, idx) => {
                               const stepId = resolveStepId(s, idx, dp)
-                              const val = stepAnswers[stepId] || ''
-                              const filled = Boolean(val.trim())
-                              const checked = checkedTaskIds.includes(stepId) || filled
-                              return h('div', {
+                              const checked = checkedTaskIds.includes(stepId)
+                              return h('button', {
                                 key: stepId,
-                                className: `dhc-step-card${checked ? ' is-checked' : ''}`,
+                                type: 'button',
+                                role: 'checkbox',
+                                'aria-checked': checked,
+                                className: `dhc-task-item${checked ? ' is-checked' : ''}`,
+                                onClick: () => handleToggleTask(stepId),
                               },
-                                h('div', { className: 'dhc-step-top' },
-                                  h('button', {
-                                    type: 'button',
-                                    role: 'checkbox',
-                                    'aria-checked': checked,
-                                    className: 'dhc-step-check-btn',
-                                    onClick: () => handleToggleTask(stepId),
-                                  }, h('span', { className: 'dhc-checkbox' }, checked ? '✓' : '')),
-                                  h('div', { className: 'dhc-step-body' },
-                                    h('div', { className: 'dhc-step-head' },
-                                      h('span', { className: 'dhc-step-title' }, `${idx + 1}. ${s.title}`),
-                                      h('div', { className: 'dhc-actions', style: { gap: '5px' } },
-                                        filled
-                                          ? h('span', { className: 'dhc-badge', style: { color: 'var(--dsw-alias-state-success-primary)' } }, tr('stepFilledBadge'))
-                                          : h('span', { className: 'dhc-badge' }, s.required === false ? tr('stepOptionalBadge') : tr('stepRequiredBadge')),
-                                        s.minutes > 0 ? h('span', { className: 'dhc-badge' }, `${s.minutes}m`) : null,
-                                      ),
-                                    ),
-                                    s.howTo ? h('div', { className: 'dhc-step-howto' }, s.howTo) : null,
-                                  ),
+                                h('span', { className: 'dhc-checkbox' }, checked ? '✓' : ''),
+                                h('span', { className: 'dhc-task-body' },
+                                  h('span', { className: 'dhc-task-title' }, s.title),
+                                  s.howTo ? h('span', { className: 'dhc-task-detail' }, s.howTo) : null,
                                 ),
-                                h('textarea', {
-                                  className: 'dhc-step-input',
-                                  value: val,
-                                  placeholder: s.placeholder || tr('notePlaceholder'),
-                                  onChange: (e) => handleStepAnswerChange(stepId, e.target.value, steps),
-                                }),
+                                s.minutes > 0 ? h('span', { className: 'dhc-badge' }, `${s.minutes}m`) : null,
                               )
                             }),
-                          ) : h('div', { className: 'dhc-field', style: { marginTop: '2px' } },
+                          ) : (steps.length > 0 ? h('div', { className: 'dhc-angles-box' },
+                            h('div', { className: 'dhc-angles-title' }, tr('guidePromptsHint')),
+                            h('ul', { className: 'dhc-angles-list' },
+                              steps.map((s, idx) => h('li', { key: resolveStepId(s, idx, dp) },
+                                h('span', null, s.title),
+                                s.howTo ? h('span', { className: 'dhc-angles-sub' }, s.howTo) : null,
+                              )),
+                            ),
+                          ) : null),
+                          h('div', { className: 'dhc-field', style: { marginTop: '2px' } },
                             h('div', { className: 'dhc-unit-head' },
                               h('label', { className: 'dhc-field-label', style: { color: 'var(--dsw-alias-label-primary)', fontSize: '13.5px', fontWeight: 650 } }, tr('noteLabel')),
                               h('span', { className: 'dhc-badge' }, tr('wordCountLabel', { count: charCount })),
@@ -2829,7 +2712,7 @@ window.__ModuleLoader__.load({
                             h('textarea', {
                               ref: noteRef,
                               className: 'dhc-textarea',
-                              style: { minHeight: '160px' },
+                              style: { minHeight: '180px' },
                               value: noteInput,
                               placeholder: tr('notePlaceholder'),
                               onChange: (e) => setNoteInput(e.target.value),
@@ -2850,7 +2733,6 @@ window.__ModuleLoader__.load({
                                 style: { height: '32px' },
                                 onClick: () => setShowAiInput((v) => !v),
                               }, showAiInput ? tr('guideAiToggleHide') : tr('guideAiToggleShow')),
-                              isGuided ? h('span', { className: 'dhc-badge' }, tr('wordCountLabel', { count: charCount })) : null,
                             ),
                             h('button', {
                               type: 'button',
@@ -2895,7 +2777,10 @@ window.__ModuleLoader__.load({
                               h('button', {
                                 type: 'button',
                                 className: 'dhc-btn dhc-btn-sm',
-                                onClick: () => guideBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                                onClick: () => {
+                                  noteRef.current?.focus()
+                                  noteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                                },
                               }, tr('reviewBackToEditBtn')),
                               h('button', {
                                 type: 'button',
@@ -2903,12 +2788,6 @@ window.__ModuleLoader__.load({
                                 disabled: Boolean(busy) || !noteInput.trim(),
                                 onClick: handleReviewDraft,
                               }, busy === 'review' ? tr('reviewBusyBtn') : tr('reviewAgainBtn')),
-                            ),
-                          ) : null,
-                          checks.length > 0 && !isGuided ? h('div', null,
-                            h('div', { className: 'dhc-field-label', style: { marginBottom: '4px' } }, tr('guideSelfCheckTitle')),
-                            h('ul', { className: 'dhc-selfcheck-list' },
-                              checks.map((ck, i) => h('li', { key: i }, ck)),
                             ),
                           ) : null,
                         )

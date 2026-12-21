@@ -172,15 +172,13 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
   let steps = []
 
   if (mode === 'pause') {
-    todayOutput = '今天休整不断档，不强制产出。'
+    todayOutput = '今天休整不断档，记一句恢复后要接着看的事就行。'
     steps = [
       {
         step: 1,
         minutes: 5,
-        title: '记录今日休整与恢复接续点',
-        howTo: modeInfo?.summary || '写一句恢复后要先回看的最近一条决定，然后点「休息 / 跳过」保存。',
-        placeholder: '例：今天出差休整，恢复后先接着核对上周渠道验证结果…',
-        required: false,
+        title: '休整结束后，你最先要回看哪一个还没落地的决定？',
+        howTo: '',
       },
     ]
   } else if (plan.kind === 'habit') {
@@ -190,266 +188,75 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
       step: idx + 1,
       minutes: Number(t.targetMinutes) || 15,
       title: t.title,
-      howTo: t.detail || `完成后可顺手记一句今天的关键收获或卡点。`,
-      placeholder: `简记「${t.title}」的完成情况或一句心得（选填）…`,
-      required: false,
+      howTo: t.detail || '',
     }))
   } else if (plan.kind === 'daily') {
-    todayOutput = unit?.acceptance || unit?.action || '完成当日核心动作'
+    todayOutput = unit?.action || unit?.acceptance || '想透并完成今天的核心事项'
     if (Array.isArray(unit?.tasks) && unit.tasks.length > 0 && tasks.length > 0) {
       steps = tasks.map((t, idx) => ({
         id: t.id,
         step: idx + 1,
         minutes: Number(t.targetMinutes) || Math.max(5, Math.round(total / tasks.length)),
         title: t.title,
-        howTo: t.detail || '完成这一项后，把关键结果、数字或遇到的卡点记在这里。',
-        placeholder: `记录「${t.title}」的结果或想法…`,
-        required: true,
+        howTo: t.detail || '',
       }))
     } else {
-      const p1 = Math.max(5, Math.round(total * 0.35))
-      const p2 = Math.max(10, Math.round(total * 0.4))
-      const p3 = Math.max(5, total - p1 - p2)
       steps = [
-        {
-          step: 1,
-          minutes: p1,
-          title: '今天的核心做法或判断',
-          howTo: `围绕「${unit?.action || plan.title}」，直接写下你的判断、具体做法或核心结论。`,
-          placeholder: '写清你准备怎么做、为什么这样选…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: p2,
-          title: '关键证据、数字或遇到的卡点',
-          howTo: '列出支撑你结论的事实或数字；目前还不确定的地方直接标「不知道」。',
-          placeholder: '已知事实/数据：…；尚不确定：…',
-          required: true,
-        },
-        {
-          step: 3,
-          minutes: p3,
-          title: '对照验收的差距与下一步',
-          howTo: unit?.acceptance
-            ? `对照「${unit.acceptance}」，写清还缺哪一块，以及明天第一步具体做什么。`
-            : '写清今天最大的一个收获，以及明天坐下来第一步具体做什么。',
-          placeholder: '还缺什么 / 明天第一步：…',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: `围绕「${unit?.action || plan.title}」，你今天最核心的判断或做法是什么？`, howTo: '' },
+        { step: 2, minutes: 0, title: '支撑这个想法的事实或数字有哪些？还不确定的地方直接写“不知道”。', howTo: '' },
+        { step: 3, minutes: 0, title: unit?.acceptance ? `对照「${unit.acceptance}」，还差哪一块，明天第一步准备干什么？` : '这件事最大的风险是什么，明天第一步准备干什么？', howTo: '' },
       ]
     }
   } else {
-    // weekly 计划（如 52 周计划）：直接生成当天需要作答的 2-4 个直填问题栏
-    const rhythmTask = dayRhythm?.task || '按节奏推进本周核心任务'
-    const rhythmSupport = dayRhythm?.support || ''
+    // weekly 计划：用人话给 1 句今日核心问题 + 3-4 个动笔时顺带想透的角度，全部在同一个写作框里一气呵成写完
+    const rhythmTask = dayRhythm?.task || '推进本周核心问题'
     const display = formatUnitDisplay(unit, plan.kind)
-    todayOutput = unit
-      ? `${display.label} · ${rhythmTask}`
+    todayOutput = unit?.action
+      ? `${display.label} · ${unit.action}`
       : rhythmTask
 
     if (mode === 'trip') {
       steps = [
-        {
-          step: 1,
-          minutes: 10,
-          title: '今天遇到的一条一手观察',
-          howTo: `结合本周重点（${unit?.action || ''}），写一件今天在客户、渠道或同事沟通中听到的具体事实。`,
-          placeholder: '例：今天和某客户沟通时发现…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: 10,
-          title: '它如何影响你的判断与下一步',
-          howTo: '写清这件事是强化还是动摇了你原来的判断，以及还缺哪一条证据。',
-          placeholder: '原判断变化：…；下一步最小验证：…',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: '今天在客户、渠道或同事沟通里，你听到哪一条最真实的一手信息？', howTo: '' },
+        { step: 2, minutes: 0, title: '这件事是印证还是动摇了你原来的想法？', howTo: '' },
+        { step: 3, minutes: 0, title: '回去后第一步最值得去核实什么？', howTo: '' },
       ]
     } else if (mode === 'busy') {
-      const m1 = Math.max(15, Math.round(total * 0.6))
-      const m2 = Math.max(10, total - m1)
       steps = [
-        {
-          step: 1,
-          minutes: m1,
-          title: `忙碌周核心结论（${rhythmTask}）`,
-          howTo: `围绕本周重点「${unit?.action || ''}」，只抓最关键的 1 个判断、1 个数字和 1 条理由。`,
-          placeholder: '核心结论 + 支撑数字/事实…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: m2,
-          title: '一条反例与本周最小交付',
-          howTo: unit?.acceptance
-            ? `写一条最可能推翻结论的反例，并对照验收「${unit.acceptance}」记下最小版交付。`
-            : '写一条最可能推翻结论的反例，以及下一步要核实的事。',
-          placeholder: '反例/风险：…；下一步核实：…',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: '时间紧的情况下，今天这件事你最核心的结论是什么？', howTo: '' },
+        { step: 2, minutes: 0, title: '支撑它的 1 个关键数字或事实是什么？', howTo: '' },
+        { step: 3, minutes: 0, title: '如果这个判断错了，最可能错在哪一点？', howTo: '' },
       ]
     } else if (effectiveWeekday === 1) {
-      const m1 = Math.max(8, Math.round(total * 0.35))
-      const m2 = Math.max(5, Math.round(total * 0.2))
-      const m3 = Math.max(5, Math.round(total * 0.2))
-      const m4 = Math.max(5, total - m1 - m2 - m3)
       steps = [
-        {
-          step: 1,
-          minutes: m1,
-          title: '我的选择与具体安排',
-          howTo: unit?.promptCard
-            ? '先不查资料，写清你优先选哪一个、接下来上午/下午怎么排、预计花多久、想拿到哪条关键信息。'
-            : `针对「${unit?.action || ''}」，先不查资料，直接写下你的核心选择、执行安排和主要理由。`,
-          placeholder: '我优先选…；上午先做…，下午做…；重点想确认…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: m2,
-          title: '我放弃了什么，代价是什么',
-          howTo: '明确写出你暂时不做的选项、可能带来的损失或风险，以及为什么现在先不做。',
-          placeholder: '我暂时放弃…；可能代价是…；但现在先不做是因为…',
-          required: true,
-        },
-        {
-          step: 3,
-          minutes: m3,
-          title: '什么结果能证明我选错了',
-          howTo: '写一个具体可观察的事件或记录：一旦看到它，就说明当前判断有问题，届时你会改做什么。',
-          placeholder: '如果在__前看到__，说明我选错了，我会改做…',
-          required: true,
-        },
-        {
-          step: 4,
-          minutes: m4,
-          title: '复核证据与一条概率预测',
-          howTo: '写清截止日（如 14 天后）看哪份具体记录算对（计 1）或算错（计 0），以及你现在的把握度（0%–100%）。',
-          placeholder: '截止日：__；看这份记录：__；算对(1)：__；算错(0)：__；当前把握度：__%',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: '先不查资料：你打算怎么选、怎么安排，核心理由是什么？', howTo: '' },
+        { step: 2, minutes: 0, title: '这么选意味着你暂时放弃了什么，这个代价你能接受吗？', howTo: '' },
+        { step: 3, minutes: 0, title: '出现什么具体情况时，你会承认自己看走眼并立刻调整？', howTo: '' },
+        { step: 4, minutes: 0, title: '两周后回头看，凭什么判断今天这一步走值了？现在大概有几成把握？', howTo: '' },
       ]
     } else if (effectiveWeekday === 2 || effectiveWeekday === 4) {
-      const m1 = Math.max(15, Math.round(total * 0.45))
-      const m2 = Math.max(10, Math.round(total * 0.3))
-      const m3 = Math.max(10, total - m1 - m2)
       steps = [
-        {
-          step: 1,
-          minutes: m1,
-          title: '今天定向查到的核心事实 / 资料',
-          howTo: `围绕「${unit?.action || ''}」，记下你查到的 1 份最关键资料或问到的 1 条一手信息（写清出处）。${rhythmSupport ? `（${rhythmSupport}）` : ''}`,
-          placeholder: '资料/信息来源：…；关键事实：…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: m2,
-          title: '一条可用推论（能直接指导动作）',
-          howTo: '用大白话写下：这条事实支持你得出什么可执行结论？会怎么影响你本周的决定？',
-          placeholder: '因此我判断/调整为…',
-          required: true,
-        },
-        {
-          step: 3,
-          minutes: m3,
-          title: '一条适用边界（什么情况下会失效）',
-          howTo: '写清这条推论在什么前提下才成立、遇到什么情况就不能照搬。',
-          placeholder: '前提条件是…；如果出现__，这条结论就不成立。',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: '带着本周的问题去查资料或问人，你拿到了哪一条最关键的事实？', howTo: '' },
+        { step: 2, minutes: 0, title: '从这条事实出发，你能得出什么直接有用的结论？', howTo: '' },
+        { step: 3, minutes: 0, title: '这个结论在什么条件下会失效、不能硬套？', howTo: '' },
       ]
     } else if (effectiveWeekday === 3 || effectiveWeekday === 6) {
-      const m1 = Math.max(15, Math.round(total * 0.45))
-      const m2 = Math.max(10, Math.round(total * 0.3))
-      const m3 = Math.max(10, total - m1 - m2)
       steps = [
-        {
-          step: 1,
-          minutes: m1,
-          title: effectiveWeekday === 3 ? '关键数字、口径与手算结果' : '用自己真实案例复算的结果',
-          howTo: `围绕「${unit?.action || ''}」，列出核心输入、单位、币种/口径、公式和算出的结果，缺失项直接标「未知」。`,
-          placeholder: '输入项与单位：…；计算过程：…；结果：…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: m2,
-          title: '最脆弱的假设（调差 30% 会怎样）',
-          howTo: '挑出最不确定的 1 个数字调差 30%，写下重新算出的结果，看结论会不会翻转。',
-          placeholder: '如果把__下调/上调 30%，结果变为__，结论是否翻转：…',
-          required: true,
-        },
-        {
-          step: 3,
-          minutes: m3,
-          title: '最需要补齐的未知数与核实方式',
-          howTo: '写清哪一个缺失数字最影响结论，以及你打算找谁、用什么方式核实它。',
-          placeholder: '最缺的数字：…；打算找__核实…',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: effectiveWeekday === 3 ? '把关键账算一遍：核心输入、口径和结果分别是什么？缺的数字直接标“不知道”。' : '换你自己的真实案例再算一遍，数字和结果有什么变化？', howTo: '' },
+        { step: 2, minutes: 0, title: '如果把最没把握的那个假设调差 30%，你的结论会不会翻转？', howTo: '' },
+        { step: 3, minutes: 0, title: '目前最缺哪一个数字，打算找谁核实？', howTo: '' },
       ]
     } else if (effectiveWeekday === 5) {
-      const m1 = Math.max(15, Math.round(total * 0.4))
-      const m2 = Math.max(15, Math.round(total * 0.35))
-      const m3 = Math.max(10, total - m1 - m2)
       steps = [
-        {
-          step: 1,
-          minutes: m1,
-          title: '今天发出的低成本验证或协作请求',
-          howTo: `围绕「${unit?.action || ''}」，记下你发出的 1 个具体核实动作或协作请求（找谁、要什么、截止日）。`,
-          placeholder: '对象：…；具体请求/验证动作：…；预期回复日：…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: m2,
-          title: '本周到期事项与验收核对',
-          howTo: `对照本周验收「${unit?.acceptance || '核心产出'}」，写清哪些已完成、哪些延期，以及哪条证据改变了你的判断。`,
-          placeholder: '已完成：…；未完成/延期原因：…；关键新证据：…',
-          required: true,
-        },
-        {
-          step: 3,
-          minutes: m3,
-          title: '下周第一步（具体到 1 个动作）',
-          howTo: '写清下周一坐下来最先做的 1 个具体动作、预计耗时和完成标志。',
-          placeholder: '下周一先做：…；预计__分钟；完成标志：…',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: '今天做了哪一次小验证，或者向谁发出了具体的协作请求？', howTo: '' },
+        { step: 2, minutes: 0, title: '回头看这周：哪条新证据改变或巩固了你的判断？还有哪些事没落地？', howTo: '' },
+        { step: 3, minutes: 0, title: '下周一坐下来，你准备最先动手做哪一件事？', howTo: '' },
       ]
     } else {
-      const m1 = Math.max(20, Math.round(total * 0.5))
-      const m2 = Math.max(15, Math.round(total * 0.3))
-      const m3 = Math.max(10, total - m1 - m2)
       steps = [
-        {
-          step: 1,
-          minutes: m1,
-          title: '本周最终结论 / 短稿主体',
-          howTo: `把本周零散记下的判断、数字和证据整合为一页清晰结论，对照验收：${unit?.acceptance || '本周产出'}。`,
-          placeholder: '核心结论、关键依据与执行方案…',
-          required: true,
-        },
-        {
-          step: 2,
-          minutes: m2,
-          title: '最强反对意见与我的回应',
-          howTo: '写下反对你这份结论的最强一条理由，以及你为什么保留或调整原方案。',
-          placeholder: '最强反对理由：…；我的回应/修正：…',
-          required: true,
-        },
-        {
-          step: 3,
-          minutes: m3,
-          title: '一句可迁移的收获',
-          howTo: '用一句话总结：下一次遇到哪类真实业务问题时，你会直接套用本周获得的认识？',
-          placeholder: '下次遇到__时，我会先…',
-          required: true,
-        },
+        { step: 1, minutes: 0, title: '把这周零散的判断、数字和证据收成一页清晰结论，你会怎么讲？', howTo: '' },
+        { step: 2, minutes: 0, title: '如果有人强烈反对你的方案，他最有力的理由会是什么？你怎么回应？', howTo: '' },
+        { step: 3, minutes: 0, title: '下一次遇到哪类真实业务难题时，你会直接用上这周想通的东西？', howTo: '' },
       ]
     }
   }
@@ -457,8 +264,6 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
   const numberedSteps = steps.map((s, idx) => ({
     ...s,
     id: s.id || `${unit?.code || 'day'}-step-${idx + 1}`,
-    placeholder: s.placeholder || '',
-    required: s.required !== false,
   }))
   const normalizedAiGuide = aiGuide
     ? {
@@ -468,8 +273,6 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
               ...s,
               step: Number(s.step) || idx + 1,
               id: s.id || `${unit?.code || 'day'}-ai-step-${idx + 1}`,
-              placeholder: String(s.placeholder || '').trim(),
-              required: s.required !== false,
             }))
           : [],
       }
