@@ -178,7 +178,7 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
         step: 1,
         minutes: 5,
         title: '休整结束后，你最先要回看哪一个还没落地的决定？',
-        howTo: '',
+        howTo: '写一句即可：哪件事现在卡着、恢复工作后第一件事要联系谁或核对什么，方便回来时立刻接上节奏。',
       },
     ]
   } else if (plan.kind === 'habit') {
@@ -202,13 +202,28 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
       }))
     } else {
       steps = [
-        { step: 1, minutes: 0, title: `围绕「${unit?.action || plan.title}」，你今天最核心的判断或做法是什么？`, howTo: '' },
-        { step: 2, minutes: 0, title: '支撑这个想法的事实或数字有哪些？还不确定的地方直接写“不知道”。', howTo: '' },
-        { step: 3, minutes: 0, title: unit?.acceptance ? `对照「${unit.acceptance}」，还差哪一块，明天第一步准备干什么？` : '这件事最大的风险是什么，明天第一步准备干什么？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: `围绕「${unit?.action || plan.title}」，你今天最核心的判断或做法是什么？`,
+          howTo: '先把你的真实立场和具体打算写明白：准备优先推进哪一件事、具体怎么落地、背后的核心理由是什么。',
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '支撑这个想法的事实或数字有哪些？还不确定的地方直接写“不知道”。',
+          howTo: '区分“已经核实过的事实”和“目前只是猜测的前提”；把最拿不准的 1～2 个空白直接标出来，后面才知道重点查什么。',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: unit?.acceptance ? `对照「${unit.acceptance}」，还差哪一块，明天第一步准备干什么？` : '这件事最大的风险是什么，明天第一步准备干什么？',
+          howTo: '想想如果这件事推进不顺，最可能卡在哪个环节；写清明天坐下来最先动手的 1 个具体动作（找谁、问什么或看哪份资料）。',
+        },
       ]
     }
   } else {
-    // weekly 计划：用人话给 1 句今日核心问题 + 3-4 个动笔时顺带想透的角度，全部在同一个写作框里一气呵成写完
+    // weekly 计划：用人话给 1 句今日核心问题 + 3-4 个带具体点拨的思考角度，全部在同一个写作框里一气呵成写完
     const rhythmTask = dayRhythm?.task || '推进本周核心问题'
     const display = formatUnitDisplay(unit, plan.kind)
     todayOutput = unit?.action
@@ -217,46 +232,158 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
 
     if (mode === 'trip') {
       steps = [
-        { step: 1, minutes: 0, title: '今天在客户、渠道或同事沟通里，你听到哪一条最真实的一手信息？', howTo: '' },
-        { step: 2, minutes: 0, title: '这件事是印证还是动摇了你原来的想法？', howTo: '' },
-        { step: 3, minutes: 0, title: '回去后第一步最值得去核实什么？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: '今天在客户、渠道或同事沟通里，你听到哪一条最真实的一手信息？',
+          howTo: `结合本周主题（${unit?.action || '核心判断'}），记下对方具体说了什么、现场看到了什么，尽量写原话或具体细节，不要只写“聊得不错”。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '这件事是印证还是动摇了你原来的想法？',
+          howTo: '对照你出发前或周一的判断：哪一条假设被证实了、哪一条发现和想象的不一样？如果看法变了，具体变在哪？',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '回去后第一步最值得去核实什么？',
+          howTo: '挑出 1 件成本最低、最能帮你拍板的核实动作（比如要一份什么资料、向谁再确认一个关键数字）。',
+        },
       ]
     } else if (mode === 'busy') {
       steps = [
-        { step: 1, minutes: 0, title: '时间紧的情况下，今天这件事你最核心的结论是什么？', howTo: '' },
-        { step: 2, minutes: 0, title: '支撑它的 1 个关键数字或事实是什么？', howTo: '' },
-        { step: 3, minutes: 0, title: '如果这个判断错了，最可能错在哪一点？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: '时间紧的情况下，今天这件事你最核心的结论是什么？',
+          howTo: `围绕本周重点「${unit?.action || rhythmTask}」，直接给出你现在的取舍和态度，别铺开面面俱到，只抓最影响结果的那 1 件事。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '支撑它的 1 个关键数字或一手事实是什么？',
+          howTo: '写清你这条结论最硬的依据是什么、从哪来的；如果手里还没有硬证据，直白写明目前全靠经验推测。',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '如果这个判断错了，最可能错在哪一点？',
+          howTo: '给自己泼一盆冷水：找出一个最可能推翻结论的反例或风险点，写清接下来怎么用最低成本核实它。',
+        },
       ]
     } else if (effectiveWeekday === 1) {
       steps = [
-        { step: 1, minutes: 0, title: '先不查资料：你打算怎么选、怎么安排，核心理由是什么？', howTo: '' },
-        { step: 2, minutes: 0, title: '这么选意味着你暂时放弃了什么，这个代价你能接受吗？', howTo: '' },
-        { step: 3, minutes: 0, title: '出现什么具体情况时，你会承认自己看走眼并立刻调整？', howTo: '' },
-        { step: 4, minutes: 0, title: '两周后回头看，凭什么判断今天这一步走值了？现在大概有几成把握？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: '先不查资料：你打算怎么选、怎么安排，核心理由是什么？',
+          howTo: unit?.promptCard
+            ? '先凭直觉和现有经验做判断：把具体的时间或资源排布写清楚（先干什么、后干什么、每个环节想确认哪条关键信息），并说清你最看重什么因素。'
+            : `围绕本周重点「${unit?.action || rhythmTask}」，先不翻资料，直接写出你现在的判断、具体打算和背后的 2 条核心理由。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '这么选意味着你暂时放弃了什么，这个代价你能接受吗？',
+          howTo: '任何取舍都有成本：写清楚你把谁/哪件事往后排了，可能错过什么机会或引起什么风险，以及为什么你觉得这个代价值得承担。',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '出现什么具体情况时，你会承认自己看走眼并立刻调整？',
+          howTo: '提前给自己设一条止损线：不要写“效果不好”，要写能亲眼看到的具体信号（例如对方给不出某项证明、某次会面露出了什么破绽），以及看到后你立刻改做什么。',
+        },
+        {
+          step: 4,
+          minutes: 0,
+          title: '两周后回头看，凭什么判断今天这一步走值了？现在大概有几成把握？',
+          howTo: '写清楚两周后你打算看什么具体结果（比如某份回复、某个推进节点或核实到的事实）来复盘今天的判断，并诚实估一下你现在对这个判断有几成把握（如六成、七成）。',
+        },
       ]
     } else if (effectiveWeekday === 2 || effectiveWeekday === 4) {
       steps = [
-        { step: 1, minutes: 0, title: '带着本周的问题去查资料或问人，你拿到了哪一条最关键的事实？', howTo: '' },
-        { step: 2, minutes: 0, title: '从这条事实出发，你能得出什么直接有用的结论？', howTo: '' },
-        { step: 3, minutes: 0, title: '这个结论在什么条件下会失效、不能硬套？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: '带着本周的问题去查资料或问人，你拿到了哪一条最关键的事实？',
+          howTo: `围绕「${unit?.action || rhythmTask}」，不要泛泛收集信息，只挑今天最解渴的 1 份资料或 1 位知情人的反馈，写清出处和具体内容（有数字尽量带数字）。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '从这条事实出发，你能得出什么直接有用的结论？',
+          howTo: '把“别人说的”变成“我能用的”：这条事实是加强还是推翻了你周一的想法？它会让你在真实工作里改变哪一个具体动作？',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '这个结论在什么条件下会失效、不能硬套？',
+          howTo: '别把单一案例当成万能规律：想想这个结论依赖什么前提（比如市场规模、产品阶段、客户类型），换到什么场景下就不再适用。',
+        },
       ]
     } else if (effectiveWeekday === 3 || effectiveWeekday === 6) {
       steps = [
-        { step: 1, minutes: 0, title: effectiveWeekday === 3 ? '把关键账算一遍：核心输入、口径和结果分别是什么？缺的数字直接标“不知道”。' : '换你自己的真实案例再算一遍，数字和结果有什么变化？', howTo: '' },
-        { step: 2, minutes: 0, title: '如果把最没把握的那个假设调差 30%，你的结论会不会翻转？', howTo: '' },
-        { step: 3, minutes: 0, title: '目前最缺哪一个数字，打算找谁核实？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: effectiveWeekday === 3 ? '把关键账算一遍：核心输入、口径和结果分别是什么？' : '换你自己的真实案例再算一遍，数字和结果有什么变化？',
+          howTo: `围绕「${unit?.action || rhythmTask}」，把涉及的价格、成本、周期、转化或回款等核心数字列出来，写清单位和币种；手里没有的数字直接标“不知道”，不要硬猜。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '如果把最没把握的那个假设调差 30%，你的结论会不会翻转？',
+          howTo: '专门挑出你心里最虚的 1 个数字（比如装机速度、账期、折扣或成交率）往坏处调 30% 重算一遍，看看这笔账还划不划算、方案还站不站得住。',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '目前最缺哪一个数字，打算找谁核实？',
+          howTo: '圈出对最终拍板影响最大的 1 个未知数字，写清你准备向哪位同事、财务或客户要数据，怎么问才能拿到真实口径。',
+        },
       ]
     } else if (effectiveWeekday === 5) {
       steps = [
-        { step: 1, minutes: 0, title: '今天做了哪一次小验证，或者向谁发出了具体的协作请求？', howTo: '' },
-        { step: 2, minutes: 0, title: '回头看这周：哪条新证据改变或巩固了你的判断？还有哪些事没落地？', howTo: '' },
-        { step: 3, minutes: 0, title: '下周一坐下来，你准备最先动手做哪一件事？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: '今天做了哪一次小验证，或者向谁发出了具体的协作请求？',
+          howTo: `围绕「${unit?.action || rhythmTask}」，写清你实际推进了哪一步（问了谁、要什么支持、对方有什么顾虑、你给了什么配合或截止时间）。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '回头看这周：哪条新证据改变或巩固了你的判断？还有哪些事没落地？',
+          howTo: `对照本周目标${unit?.acceptance ? `（${unit.acceptance}）` : ''}，盘点一下哪些已经拿到结果、哪些还没回音或卡住了，原因是什么。`,
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '下周一坐下来，你准备最先动手做哪一件事？',
+          howTo: '定一个具体到不用再思考的起步动作（例如发哪封邮件、整理哪张表、约谁聊哪件事），以及做到什么程度算完成。',
+        },
       ]
     } else {
       steps = [
-        { step: 1, minutes: 0, title: '把这周零散的判断、数字和证据收成一页清晰结论，你会怎么讲？', howTo: '' },
-        { step: 2, minutes: 0, title: '如果有人强烈反对你的方案，他最有力的理由会是什么？你怎么回应？', howTo: '' },
-        { step: 3, minutes: 0, title: '下一次遇到哪类真实业务难题时，你会直接用上这周想通的东西？', howTo: '' },
+        {
+          step: 1,
+          minutes: 0,
+          title: '把这周零散的判断、数字和证据收成一页清晰结论，你会怎么讲？',
+          howTo: `假设明天就要向老板或团队汇报本周成果${unit?.acceptance ? `（${unit.acceptance}）` : ''}，把你的核心建议、关键支撑证据和下一步安排串成一段有条理的完整表述。`,
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '如果有人强烈反对你的方案，他最有力的理由会是什么？你怎么回应？',
+          howTo: '站在财务、注册或渠道的角度挑自己最痛的刺：把对方最可能质疑的 1～2 个硬伤摆出来，写清你打算怎么补救，或者为什么仍坚持原方案。',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '下一次遇到哪类真实业务难题时，你会直接用上这周想通的东西？',
+          howTo: '用自己的话沉淀一条能带走的实战经验：以后碰到什么具体场景，你会第一时间想起这周踩过的坑或验证过的方法。',
+        },
       ]
     }
   }
