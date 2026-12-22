@@ -371,12 +371,13 @@ test('AI 实操拆解（coach/guide）与深度点评（coach/review）可生成
   const dir = await makeTempDir()
   const guidePayload = JSON.stringify({
     todayOutput: '完成一份 400 字的独立取舍初稿和 1 条 14 天预测',
+    promptCard: '假设你刚拿到一份拉美代理商发来的医院需求清单，但财务提醒账期偏长，你今天最先查证哪一件事？',
     steps: [
-      { minutes: 20, title: '我的选择与放弃项', howTo: '写出你的核心选择、放弃项与失败信号。', placeholder: '我优先选…', required: true },
-      { minutes: 10, title: '登记二元预测', howTo: '写出 14 天后的核对日期、证据来源与把握度百分比。', placeholder: '截止日：…', required: true },
+      { minutes: 0, title: '我的选择与放弃项', howTo: '写出你的核心选择、放弃项与失败信号。' },
+      { minutes: 0, title: '登记二元预测', howTo: '写出 14 天后的核对日期、证据来源与把握度百分比。' },
     ],
-    draftTemplate: '# 独立判断\n- 我的选择：\n- 我放弃了什么：',
-    selfChecks: ['是否写了放弃项？', '是否写了可观察的反证？'],
+    draftTemplate: '',
+    selfChecks: [],
   })
   const capturedReviewReqs = []
   const host = makeMockHost(dir, join(dir, 'exports'), guidePayload)
@@ -400,8 +401,8 @@ test('AI 实操拆解（coach/guide）与深度点评（coach/review）可生成
     assert.equal(guided.body.ok, true)
     assert.equal(guided.body.guide.steps.length, 2)
     assert.equal(guided.body.dashboard.dayPlan.playbook.aiGuide.steps[0].title, '我的选择与放弃项')
-    assert.equal(guided.body.dashboard.dayPlan.playbook.aiGuide.steps[0].placeholder, '我优先选…')
-    assert.equal(guided.body.dashboard.dayPlan.playbook.aiGuide.steps[0].required, true)
+    assert.ok(guided.body.dashboard.dayPlan.playbook.promptCard.includes('拉美代理商'))
+    assert.equal(guided.body.dashboard.dayPlan.playbook.needsDailyPrompt, false)
 
     const reviewed = await reviewHost.post('coach/review', {
       planId,

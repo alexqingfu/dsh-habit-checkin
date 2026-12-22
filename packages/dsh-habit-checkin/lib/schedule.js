@@ -453,12 +453,15 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
       }
     : null
 
-  // 情景题目卡只在该周周一（或未到起始日的首日预览）展示，避免周二到周日连续重复同一道题
-  const showPromptCard = plan.kind !== 'weekly' || effectiveWeekday === 1
+  // 情景题目卡：优先展示当天 AI 生成的独立题目；周一可直接使用原稿自带题目；其他日子标记 needsDailyPrompt 让前端自动出题
+  const hasNativeMondayPrompt = Boolean(unit?.promptCard) && (plan.kind !== 'weekly' || effectiveWeekday === 1)
+  const resolvedPromptCard = normalizedAiGuide?.promptCard || (hasNativeMondayPrompt ? unit.promptCard : '')
+  const needsDailyPrompt = plan.kind !== 'habit' && mode !== 'pause' && !normalizedAiGuide && !hasNativeMondayPrompt
 
   return {
     todayOutput,
-    promptCard: showPromptCard ? (unit?.promptCard || '') : '',
+    promptCard: resolvedPromptCard,
+    needsDailyPrompt,
     dayBreakdown: unit?.dayBreakdown || '',
     steps: numberedSteps,
     matchedTemplate,

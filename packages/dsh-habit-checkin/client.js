@@ -67,7 +67,9 @@ window.__ModuleLoader__.load({
       guideAiBadge: '已按现状定制',
       guideBuiltInBadge: '今日思考题',
       guideOutputLabel: '核心聚焦',
-      guidePromptCardTitle: '题目 / 场景',
+      guidePromptCardTitle: '今日独立思考题',
+      autoGeneratingPrompt: '正在结合本周主题为你生成今天的独立思考题…',
+      changePromptBtn: '换一道题',
       guideSelfCheckTitle: '做完后 30 秒自检',
       guideContextPlaceholder: '选填：写一句你手头的真实项目或困惑（如“正纠结两个拉美代理商怎么选”），AI 会换成贴合你现状的问法…',
       guideAiBtn: '换一套贴合现状的问法',
@@ -219,7 +221,9 @@ window.__ModuleLoader__.load({
       guideAiBadge: 'Tailored',
       guideBuiltInBadge: 'Today’s prompt',
       guideOutputLabel: 'Focus',
-      guidePromptCardTitle: 'Scenario / prompt',
+      guidePromptCardTitle: 'Today’s independent prompt',
+      autoGeneratingPrompt: 'Generating today’s independent scenario question…',
+      changePromptBtn: 'New question',
       guideSelfCheckTitle: 'Quick self-check',
       guideContextPlaceholder: 'Optional: share your real project or dilemma so AI tailors the angles…',
       guideAiBtn: 'Tailor angles with AI',
@@ -1557,6 +1561,7 @@ window.__ModuleLoader__.load({
           const rootRef = React.useRef(null)
           const noteRef = React.useRef(null)
           const guideBoxRef = React.useRef(null)
+          const autoPromptedRef = React.useRef(new Set())
 
           const [plans, setPlans] = React.useState([])
           const [activePlanId, setActivePlanId] = React.useState('')
@@ -1915,18 +1920,22 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const handleGenerateGuide = async () => {
+          const handleGenerateGuide = async (customCtx) => {
             if (!activePlanId || !dashboard?.dayPlan || busy) return
             setBusy('guide')
             setErrorMsg('')
             try {
               const d = dashboard.dayPlan.date
+              const keepDraft = noteInput
+              const keepChecked = [...checkedTaskIds]
               const res = await callApi('coach/guide', {
                 planId: activePlanId,
                 date: d,
-                userContext: coachContext,
+                userContext: typeof customCtx === 'string' ? customCtx : coachContext,
               })
               applyDashboardResponse(res)
+              if (keepDraft) setNoteInput(keepDraft)
+              if (keepChecked.length > 0) setCheckedTaskIds(keepChecked)
               setNotice({ kind: 'success', text: tr('guideReadyToast', { date: d }) })
             } catch (err) {
               setErrorMsg(String(err?.message || err))
@@ -1934,6 +1943,16 @@ window.__ModuleLoader__.load({
               setBusy('')
             }
           }
+
+          // 打开某天时若当天还没有独立思考题，且本机已配默认模型，自动生成一道并持久化（每天只触发一次）
+          React.useEffect(() => {
+            const dpCur = dashboard?.dayPlan
+            if (!activePlanId || !dpCur?.playbook?.needsDailyPrompt || !modelInfo?.active || busy) return
+            const key = `${activePlanId}:${dpCur.date}`
+            if (autoPromptedRef.current.has(key)) return
+            autoPromptedRef.current.add(key)
+            void handleGenerateGuide('')
+          }, [activePlanId, dashboard?.dayPlan?.date, dashboard?.dayPlan?.playbook?.needsDailyPrompt, modelInfo?.active, busy])
 
           const handleReviewDraft = async () => {
             if (!activePlanId || !dashboard?.dayPlan || busy) return
@@ -2648,9 +2667,18 @@ window.__ModuleLoader__.load({
                             h('span', null, outputGoal),
                           ) : null,
                           pb.promptCard ? h('div', { className: 'dhc-prompt-card' },
-                            h('div', { style: { fontWeight: 650, marginBottom: '4px', color: 'var(--dsw-alias-brand-primary)' } }, tr('guidePromptCardTitle')),
+                            h('div', { className: 'dhc-unit-head', style: { marginBottom: '6px' } },
+                              h('div', { style: { fontWeight: 650, color: 'var(--dsw-alias-brand-primary)' } }, tr('guidePromptCardTitle')),
+                              !isHabitPlan ? h('button', {
+                                type: 'button',
+                                className: 'dhc-btn dhc-btn-sm',
+                                style: { height: '24px', padding: '0 8px', fontSize: '11.5px' },
+                                disabled: Boolean(busy),
+                                onClick: () => void handleGenerateGuide(),
+                              }, busy === 'guide' ? tr('guideAiBusyBtn') : tr('changePromptBtn')) : null,
+                            ),
                             pb.promptCard,
-                          ) : null,
+                          ) : (busy === 'guide' ? h('div', { className: 'dhc-prompt-card', style: { color: 'var(--dsw-alias-label-secondary)' } }, tr('autoGeneratingPrompt')) : null),
                           showRefTemplates && pickedTpl ? h('div', { className: 'dhc-ref-box' },
                             h('div', { className: 'dhc-actions' },
                               allTpls.length > 1 ? h('select', {
