@@ -223,14 +223,12 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
       ]
     }
   } else {
-    // weekly 计划：用人话给 1 句今日核心问题 + 3-4 个带具体点拨的思考角度，全部在同一个写作框里一气呵成写完
+    // weekly 计划：周一到周日 7 天递进、互不重复；情景题目卡只在周一主展示，避免一周内反复出现同一道题
     const rhythmTask = dayRhythm?.task || '推进本周核心问题'
     const display = formatUnitDisplay(unit, plan.kind)
-    todayOutput = unit?.action
-      ? `${display.label} · ${unit.action}`
-      : rhythmTask
 
     if (mode === 'trip') {
+      todayOutput = `${display.label} · 出差轻量推进：记录 1 条一手观察并校准判断`
       steps = [
         {
           step: 1,
@@ -252,6 +250,7 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
         },
       ]
     } else if (mode === 'busy') {
+      todayOutput = `${display.label} · 忙碌周精简：抓 1 个核心结论 + 1 条关键证据 + 1 个反例`
       steps = [
         {
           step: 1,
@@ -273,6 +272,7 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
         },
       ]
     } else if (effectiveWeekday === 1) {
+      todayOutput = `${display.label} 周一 · 先不查资料，独立做出本周初判`
       steps = [
         {
           step: 1,
@@ -301,34 +301,36 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
           howTo: '写清楚两周后你打算看什么具体结果（比如某份回复、某个推进节点或核实到的事实）来复盘今天的判断，并诚实估一下你现在对这个判断有几成把握（如六成、七成）。',
         },
       ]
-    } else if (effectiveWeekday === 2 || effectiveWeekday === 4) {
+    } else if (effectiveWeekday === 2) {
+      todayOutput = `${display.label} 周二 · 带着昨天的疑问查证 1 条关键事实，提炼可用推论`
       steps = [
         {
           step: 1,
           minutes: 0,
-          title: '带着本周的问题去查资料或问人，你拿到了哪一条最关键的事实？',
-          howTo: `围绕「${unit?.action || rhythmTask}」，不要泛泛收集信息，只挑今天最解渴的 1 份资料或 1 位知情人的反馈，写清出处和具体内容（有数字尽量带数字）。`,
+          title: '带着昨天留下的疑问去查资料或问人，你拿到了哪一条最硬的事实？',
+          howTo: `围绕本周主题（${unit?.action || rhythmTask}），不要泛泛刷资料，只挑今天最解渴的 1 份数据、案例或知情人反馈，写清出处和具体内容。`,
         },
         {
           step: 2,
           minutes: 0,
-          title: '从这条事实出发，你能得出什么直接有用的结论？',
-          howTo: '把“别人说的”变成“我能用的”：这条事实是加强还是推翻了你周一的想法？它会让你在真实工作里改变哪一个具体动作？',
+          title: '从这条事实出发，你能得出什么直接有用的推论？',
+          howTo: '把“别人说的”变成“我能用的”：这条事实是加强还是修正了你昨天的想法？它会让你在真实工作里改变哪一个具体做法？',
         },
         {
           step: 3,
           minutes: 0,
-          title: '这个结论在什么条件下会失效、不能硬套？',
-          howTo: '别把单一案例当成万能规律：想想这个结论依赖什么前提（比如市场规模、产品阶段、客户类型），换到什么场景下就不再适用。',
+          title: '这条推论在什么条件下会失效、不能硬套？',
+          howTo: '别把单一案例当成万能规律：写清它依赖哪些前提（比如市场规模、产品阶段、客户类型），换到什么场景下就不能照搬。',
         },
       ]
-    } else if (effectiveWeekday === 3 || effectiveWeekday === 6) {
+    } else if (effectiveWeekday === 3) {
+      todayOutput = `${display.label} 周三 · 把关键账手算一遍，找出最脆弱的数字`
       steps = [
         {
           step: 1,
           minutes: 0,
-          title: effectiveWeekday === 3 ? '把关键账算一遍：核心输入、口径和结果分别是什么？' : '换你自己的真实案例再算一遍，数字和结果有什么变化？',
-          howTo: `围绕「${unit?.action || rhythmTask}」，把涉及的价格、成本、周期、转化或回款等核心数字列出来，写清单位和币种；手里没有的数字直接标“不知道”，不要硬猜。`,
+          title: '把本周涉及的关键账手算一遍：核心输入、口径和结果分别是什么？',
+          howTo: `围绕「${unit?.action || rhythmTask}」，把价格、成本、周期、转化或回款等核心数字列出来，写清单位和币种；手里没有的数字直接标“不知道”，不要硬猜。`,
         },
         {
           step: 2,
@@ -343,7 +345,30 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
           howTo: '圈出对最终拍板影响最大的 1 个未知数字，写清你准备向哪位同事、财务或客户要数据，怎么问才能拿到真实口径。',
         },
       ]
+    } else if (effectiveWeekday === 4) {
+      todayOutput = `${display.label} 周四 · 找一个反面案例或不同视角，给判断画清边界`
+      steps = [
+        {
+          step: 1,
+          minutes: 0,
+          title: '找一个和你当前做法相反的真实案例或同行做法，对方为什么那样选？',
+          howTo: '专门找一个“按常理不该这么做、但别人偏偏这么做了”的例子，站在对方的处境想想他背后的合理性，避免只看支持自己的证据。',
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '这个相反视角暴露了你原方案里的哪一个盲区？',
+          howTo: '对照你前三天形成的判断：有没有哪条你默认理所当然的前提，在对方身上根本不成立？如果放到你手里，会带来什么风险？',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '哪些经验值得迁移到你的业务里，哪些绝不能照搬？',
+          howTo: '明确划一条界线：把能直接借用的 1 个做法和必须避开的 1 个坑分开写清楚。',
+        },
+      ]
     } else if (effectiveWeekday === 5) {
+      todayOutput = `${display.label} 周五 · 做一次低成本现实验证，复盘本周进展`
       steps = [
         {
           step: 1,
@@ -364,7 +389,30 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
           howTo: '定一个具体到不用再思考的起步动作（例如发哪封邮件、整理哪张表、约谁聊哪件事），以及做到什么程度算完成。',
         },
       ]
+    } else if (effectiveWeekday === 6) {
+      todayOutput = `${display.label} 周六 · 换进你手头的真实业务案例里推演一遍`
+      steps = [
+        {
+          step: 1,
+          minutes: 0,
+          title: '挑一个你手头正在推进的真实业务案例，把这周的方法或账套进去重跑一遍',
+          howTo: '不要停留在纸面概念：选一个真实的客户、市场或项目，把真实的数字、节奏和限制条件带进去，看看跑出来的结果和周三有什么不同。',
+        },
+        {
+          step: 2,
+          minutes: 0,
+          title: '理想推演和真实业务之间，最大的卡点或落差在哪里？',
+          howTo: '写清楚现实里最容易卡壳的环节（比如审批慢、渠道配合度低、回款周期长、注册没下来），哪一块是可控的、哪一块只能绕开。',
+        },
+        {
+          step: 3,
+          minutes: 0,
+          title: '如果主力方案推进受阻，你的备选方案是什么？',
+          howTo: '提前写好一个退一步也能守住底线的 B 计划，并标明触发切换到 B 计划的条件。',
+        },
+      ]
     } else {
+      todayOutput = `${display.label} 周日 · 把这周收成一页清晰结论，经受反方拷问`
       steps = [
         {
           step: 1,
@@ -405,9 +453,12 @@ function buildPlaybook({ plan, record, unit, weekday, scheduleState, mode, modeI
       }
     : null
 
+  // 情景题目卡只在该周周一（或未到起始日的首日预览）展示，避免周二到周日连续重复同一道题
+  const showPromptCard = plan.kind !== 'weekly' || effectiveWeekday === 1
+
   return {
     todayOutput,
-    promptCard: unit?.promptCard || '',
+    promptCard: showPromptCard ? (unit?.promptCard || '') : '',
     dayBreakdown: unit?.dayBreakdown || '',
     steps: numberedSteps,
     matchedTemplate,

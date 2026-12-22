@@ -181,6 +181,16 @@ test('日程计算与统计引擎：多模式任务生成、连击、16 周热�
   assert.ok(mon.playbook.matchedTemplate && mon.playbook.matchedTemplate.content.length > 20)
   assert.ok(mon.playbook.selfChecks.length >= 2)
 
+  // 周一到周日 7 天思考题互不重复，且周二不再重复展示周一的情景题目卡
+  const weekTitles = new Set()
+  for (let d = 0; d < 7; d += 1) {
+    const dayIso = `2027-01-${String(11 + d).padStart(2, '0')}`
+    const dp = resolveDayPlan(plan, record, dayIso)
+    if (d > 0) assert.equal(dp.playbook.promptCard, '')
+    weekTitles.add(dp.playbook.steps[0].title)
+  }
+  assert.equal(weekTitles.size, 7)
+
   const upcoming = resolveDayPlan(plan, record, '2027-01-01')
   assert.equal(upcoming.scheduleState, 'upcoming')
   assert.equal(upcoming.daysUntilStart, 10)
